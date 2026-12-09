@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Maximize2 } from 'lucide-react'
 import PriceChart, { type ChartType } from '@/components/charts/PriceChart'
 import { QueryState } from '@/components/ui/QueryState'
 import { Card, CardHeader, DataBadge } from '@/components/ui/primitives'
@@ -48,6 +48,14 @@ export default function QuoteDetail() {
             {q.change > 0 ? '+' : ''}{fmtPrice(q.change)} ({fmtPct(q.changePct)})
           </span>
           <DataBadge kind="delayed" source="Yahoo Finance" asOf={new Date(q.asOf * 1000).toLocaleString()} />
+          <Link
+            to={`/charts?symbol=${encodeURIComponent(q.symbol)}`}
+            title="Open in full chart"
+            aria-label="Open in full chart"
+            className="ml-auto self-start inline-flex items-center justify-center rounded p-1.5 text-muted hover:bg-bg-2 hover:text-fg"
+          >
+            <Maximize2 size={16} />
+          </Link>
         </div>
       ) : (
         <QueryState loading={qLoading} error={qError ?? new Error('Unknown symbol')} />
@@ -91,7 +99,6 @@ export default function QuoteDetail() {
           </dl>
         </Card>
       )}
-      {q && <Link to={`/charts?symbol=${encodeURIComponent(q.symbol)}`} className="text-sm text-accent hover:underline">Open in full chart →</Link>}
     </div>
   )
 }
