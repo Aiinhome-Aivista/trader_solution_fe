@@ -18,7 +18,7 @@ function MoverList({ title, rows, showVolume }: { title: string; rows: Quote[]; 
       <ul>
         {rows.map((q) => (
           <li key={q.symbol} className="flex items-center justify-between border-b border-line/50 px-4 py-2 last:border-0">
-            <Link to={`/charts?symbol=${q.symbol}`} className="font-semibold hover:text-accent">{q.symbol}</Link>
+            <Link to={`/charts?symbol=${q.symbol}`} state={{ from: '/' }} className="font-semibold hover:text-accent">{q.symbol}</Link>
             <span className="num text-muted">{showVolume ? fmtCompact(q.volume) : fmtPrice(q.price)}</span>
             <span className={cn('num w-16 text-right', changeColor(q.changePct))}>{fmtPct(q.changePct)}</span>
           </li>
@@ -139,7 +139,8 @@ export default function Dashboard() {
                 </div>
                 <div className="h-10 w-20">
                   <ResponsiveContainer>
-                    <LineChart data={i.spark.map((v) => ({ v }))}>
+                    <LineChart data={i.spark.map((v) => ({ v }))} margin={{ top: 2, right: 2, bottom: 2, left: 2 }}>
+                      <YAxis domain={['dataMin', 'dataMax']} hide />
                       <Line type="monotone" dataKey="v" dot={false} strokeWidth={1.8} stroke={i.changePct >= 0 ? c.up : c.down} isAnimationActive={false} />
                     </LineChart>
                   </ResponsiveContainer>

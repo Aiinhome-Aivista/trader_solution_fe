@@ -89,7 +89,7 @@ function Company({ symbol }: { symbol: string }) {
       )}
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
         <Card className="xl:col-span-2">
-          <CardHeader title="Price history (daily)" right={<Link to={`/charts?symbol=${symbol}`} className="text-xs text-cyan hover:underline">Full chart →</Link>} />
+          <CardHeader title="Price history (daily)" right={<Link to={`/charts?symbol=${symbol}`} state={{ from: `/research/${symbol}` }} className="text-xs text-cyan hover:underline">Full chart →</Link>} />
           {candles?.length ? <PriceChart candles={candles} type="area" showVolume={false} height={340} overlays={{ sma50: true }} /> : <QueryState loading error={null} />}
         </Card>
         <Card>
