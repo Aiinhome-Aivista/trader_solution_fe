@@ -9,6 +9,6 @@ export default defineConfig({
   server: {
     port: 5173,
     // Same-origin in dev so the httpOnly refresh cookie works without CORS hassle.
-    proxy: { '/api': 'http://localhost:8001', '/health': 'http://localhost:8001' },
+    proxy: { '/api': 'http://localhost:8000', '/health': 'http://localhost:8000' },
   },
 })

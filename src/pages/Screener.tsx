@@ -3,11 +3,10 @@ import { Download, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
 import QuotesTable from '@/components/QuotesTable'
 import { QueryState } from '@/components/ui/QueryState'
 import { Badge, Button, Card, CardHeader, DataBadge, Input } from '@/components/ui/primitives'
-import { SYMBOLS, UNIVERSE, useQuotes, type Quote } from '@/lib/market'
+import { SYMBOLS, UNIVERSE, useQuotes } from '@/lib/market'
 import { cn } from '@/lib/utils'
+import { test, type Field, type Op } from '@/lib/screen'
 
-type Field = 'price' | 'changePct' | 'volumeM' | 'fromHigh52' | 'sector'
-type Op = '>' | '<' | '='
 interface Rule { id: number; field: Field; op: Op; value: string }
 interface Saved { name: string; join: 'AND' | 'OR'; rules: Omit<Rule, 'id'>[] }
 
@@ -20,18 +19,6 @@ const FIELDS: { id: Field; label: string; numeric: boolean }[] = [
 ]
 const SECTORS = [...new Set(Object.values(UNIVERSE))]
 const KEY = 'tx.screens'
-
-const metric = (q: Quote, f: Field): number | string =>
-  f === 'price' ? q.price : f === 'changePct' ? q.changePct : f === 'volumeM' ? q.volume / 1e6
-    : f === 'fromHigh52' ? (q.high52 ? ((q.high52 - q.price) / q.high52) * 100 : NaN) : q.sector
-
-function test(q: Quote, r: Rule) {
-  if (r.value === '') return true
-  const m = metric(q, r.field)
-  if (r.field === 'sector') return m === r.value
-  const v = Number(r.value)
-  return r.op === '>' ? (m as number) > v : (m as number) < v
-}
 
 const loadSaved = (): Saved[] => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') } catch { return [] } }
 let nextId = 1

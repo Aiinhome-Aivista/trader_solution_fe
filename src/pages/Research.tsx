@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import PriceChart from '@/components/charts/PriceChart'
+import ResearchNote from '@/components/research/ResearchNote'
 import { QueryState } from '@/components/ui/QueryState'
 import { Button, Card, CardHeader, DataBadge, EmptyState, Input, Metric } from '@/components/ui/primitives'
 import { SYMBOLS, UNIVERSE, timeAgo, useCandles, useNews, useQuotes } from '@/lib/market'
@@ -128,7 +129,7 @@ function Company({ symbol }: { symbol: string }) {
           </table>
         </Card>
       )}
-      <p className="text-[11px] text-muted">Financial statements, valuation ratios and analyst data need a fundamentals provider and are not connected yet.</p>
+      <ResearchNote symbol={symbol} />
     </>
   )
 }

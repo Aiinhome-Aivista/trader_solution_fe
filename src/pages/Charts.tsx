@@ -5,6 +5,7 @@ import PriceChart, { type ChartType, type Overlays } from '@/components/charts/P
 import { QueryState } from '@/components/ui/QueryState'
 import { Card, DataBadge } from '@/components/ui/primitives'
 import { SYMBOLS, useCandles, useQuotes } from '@/lib/market'
+import { NO_LAYERS, anyLayer, useSmc, type SmcLayers } from '@/lib/smc'
 import { changeColor, cn, fmtPct, fmtPrice } from '@/lib/utils'
 
 const TYPES: { id: ChartType; label: string }[] = [
@@ -13,7 +14,15 @@ const TYPES: { id: ChartType; label: string }[] = [
   { id: 'line', label: 'Line' },
   { id: 'area', label: 'Area' },
 ]
-const TIMEFRAMES = ['1D', '1W', '1M']
+const TIMEFRAMES = ['5m', '15m', '1h', '1D', '1W', '1M']
+const INTRADAY = new Set(['5m', '15m', '1h'])
+const SMC: { id: keyof SmcLayers; label: string; hint: string; intradayOnly?: boolean }[] = [
+  { id: 'structure', label: 'Structure', hint: 'Break of structure (BOS) and change of character (CHoCH)' },
+  { id: 'orderBlocks', label: 'Order blocks', hint: 'Last opposite candle before a structure break' },
+  { id: 'fvg', label: 'FVG', hint: 'Unfilled fair value gaps (three-candle imbalances)' },
+  { id: 'levels', label: 'Levels', hint: 'Support/resistance zones; previous day high/low and opening range on intraday', },
+  { id: 'vwap', label: 'VWAP', hint: 'Volume-weighted average price of the session', intradayOnly: true },
+]
 const LAYOUTS = [{ id: 1, label: '1×1' }, { id: 2, label: '1×2' }, { id: 4, label: '2×2' }]
 const IND: { id: keyof Overlays; label: string; cls: string }[] = [
   { id: 'sma20', label: 'SMA 20', cls: 'text-accent' },
@@ -24,13 +33,15 @@ const DEFAULTS = ['AAPL', 'MSFT', 'NVDA', 'TSLA']
 
 const seg = (on: boolean) => cn('rounded px-2 py-1 transition-colors', on ? 'bg-accent text-on-accent' : 'text-fg-2 hover:text-cyan')
 
-function Pane({ symbol, onSymbol, tf, type, volume, overlays, height, symbols }: {
+function Pane({ symbol, onSymbol, tf, type, volume, overlays, height, symbols, smcLayers }: {
   symbol: string; onSymbol: (s: string) => void; tf: string; type: ChartType; volume: boolean
-  overlays: Overlays; height: number | string; symbols: string[]
+  overlays: Overlays; height: number | string; symbols: string[]; smcLayers: SmcLayers
 }) {
   const { data: quotes } = useQuotes(symbols)
   const quote = quotes?.find((q) => q.symbol === symbol)
   const { data: candles, isLoading, error } = useCandles(symbol, tf)
+  const smcOn = anyLayer(smcLayers)
+  const { data: smc } = useSmc(symbol, tf, smcOn)
   return (
     <Card className="flex min-h-0 flex-col overflow-hidden">
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-3 py-1.5">
@@ -49,10 +60,19 @@ function Pane({ symbol, onSymbol, tf, type, volume, overlays, height, symbols }:
             <span className={cn('num text-xs', changeColor(quote.changePct))}>{fmtPct(quote.changePct)}</span>
           </>
         )}
+        {smcOn && smc && (
+          <span className="ml-auto flex flex-wrap items-center gap-x-3 text-[11px] text-fg-2">
+            <span>Structure: <b className={smc.bias === 'bullish' ? 'text-up' : smc.bias === 'bearish' ? 'text-down' : 'text-muted'}>{smc.bias}</b></span>
+            <span>Trend: <b>{smc.regime.trend}</b></span>
+            <span>Volatility: <b>{smc.regime.volatility}</b></span>
+            {smc.last_event && <span>Last: <b>{smc.last_event.type} {smc.last_event.dir === 'bull' ? 'up' : 'down'}</b></span>}
+            {smc.session?.swept.map((s) => <span key={s.level} className="text-accent">{s.level} swept</span>)}
+          </span>
+        )}
       </div>
       <div className="min-h-0 flex-1">
         {candles && candles.length > 0 ? (
-          <PriceChart candles={candles} type={type} showVolume={volume} overlays={overlays} height={height} />
+          <PriceChart candles={candles} type={type} showVolume={volume} overlays={overlays} height={height} intraday={INTRADAY.has(tf)} smc={smcOn ? smc : null} smcLayers={smcLayers} />
         ) : (
           <QueryState loading={isLoading} error={error ?? (candles ? new Error('No data') : null)} />
         )}
@@ -68,8 +88,15 @@ export default function Charts() {
   const [layout, setLayout] = useState(1)
   const [type, setType] = useState<ChartType>('candles')
   const [volume, setVolume] = useState(true)
-  const [tf, setTf] = useState('1D')
+  const [tf, setTf] = useState(() => (TIMEFRAMES.includes(params.get('tf') ?? '') ? (params.get('tf') as string) : '1D'))
   const [overlays, setOverlays] = useState<Overlays>({ sma20: true, sma50: true })
+  // ?smc=structure,orderBlocks,fvg,levels,vwap (or "all") preselects layers, so a view can be shared as a link
+  const [smcLayers, setSmcLayers] = useState<SmcLayers>(() => {
+    const q = params.get('smc')
+    if (!q) return { ...NO_LAYERS, structure: true }
+    const want = q === 'all' ? Object.keys(NO_LAYERS) : q.split(',')
+    return Object.fromEntries(Object.keys(NO_LAYERS).map((k) => [k, want.includes(k)])) as unknown as SmcLayers
+  })
   const [full, setFull] = useState(false)
   const root = useRef<HTMLDivElement>(null)
 
@@ -108,6 +135,14 @@ export default function Charts() {
             <input type="checkbox" checked={volume} onChange={(e) => setVolume(e.target.checked)} /> Volume
           </label>
         </div>
+        <div className="flex items-center gap-3" role="group" aria-label="Smart money">
+          <span className="text-[10px] font-semibold uppercase tracking-widest text-muted">Smart money</span>
+          {SMC.map((l) => (
+            <label key={l.id} title={l.hint} className={cn('flex cursor-pointer items-center gap-1.5 text-ai', l.intradayOnly && !INTRADAY.has(tf) && 'opacity-40')}>
+              <input type="checkbox" checked={smcLayers[l.id]} onChange={(e) => setSmcLayers({ ...smcLayers, [l.id]: e.target.checked })} /> {l.label}
+            </label>
+          ))}
+        </div>
         <div className="flex gap-1" role="group" aria-label="Layout">
           {LAYOUTS.map((l) => <button key={l.id} onClick={() => setLayout(l.id)} className={seg(layout === l.id)}>{l.label}</button>)}
         </div>
@@ -123,12 +158,12 @@ export default function Charts() {
             symbol={sym}
             symbols={symbols}
             onSymbol={(s) => (n === 0 ? setParams({ symbol: s }) : setExtra(extra.map((e, k) => (k === n - 1 ? s : e))))}
-            tf={tf} type={type} volume={volume} overlays={overlays} height={h}
+            tf={tf} type={type} volume={volume} overlays={overlays} height={h} smcLayers={smcLayers}
           />
         ))}
       </div>
       <p className="text-[11px] text-muted">
-        Candle size follows the timeframe (1D daily, 1W weekly, 1M monthly). Drawing tools and saved layouts are not built yet. Data from Yahoo Finance and may be delayed.
+        Candle size follows the timeframe; intraday charts (5m, 15m, 1h) show the exchange's local time. Smart-money layers describe what price has already done using fixed rules and are not predictions or investment advice. Drawing tools and saved layouts are not built yet. Data from Yahoo Finance and may be delayed.
       </p>
     </div>
   )

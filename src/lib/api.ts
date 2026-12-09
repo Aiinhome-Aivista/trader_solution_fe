@@ -53,5 +53,7 @@ export const api = {
   logout: async () => {
     try { await request<void>('/auth/logout', { method: 'POST' }) } finally { accessToken = null }
   },
+  screenParse: (question: string, sectors: string[]) =>
+    request<import('@/lib/screen').ScreenSpec>('/ai/screen/parse', { method: 'POST', body: JSON.stringify({ question, sectors }) }),
   request,
 }
