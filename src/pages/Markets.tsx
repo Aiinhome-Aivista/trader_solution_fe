@@ -1,28 +1,54 @@
-import { useState } from 'react'
-import QuotesTable from '@/components/QuotesTable'
-import { Card, CardHeader, DataBadge, Tabs } from '@/components/ui/primitives'
-import { QueryState } from '@/components/ui/QueryState'
-import { SYMBOLS, useQuotes } from '@/lib/market'
+import { Link, useSearchParams } from 'react-router-dom'
+import AssetClassMarket from '@/components/market/AssetClassMarket'
+import OptionsMarket from '@/components/market/OptionsMarket'
+import { Tabs } from '@/components/ui/primitives'
+import type { AssetClass } from '@/lib/market'
 
 const CLASSES = ['Stocks', 'ETFs', 'Indices', 'Forex', 'Crypto', 'Futures', 'Options'] as const
 
+const SLUG: Record<(typeof CLASSES)[number], AssetClass> = {
+  Stocks: 'stocks',
+  ETFs: 'etfs',
+  Indices: 'indices',
+  Forex: 'forex',
+  Crypto: 'crypto',
+  Futures: 'futures',
+  Options: 'options',
+}
+
+const FROM_SLUG: Record<AssetClass, (typeof CLASSES)[number]> = {
+  stocks: 'Stocks',
+  etfs: 'ETFs',
+  indices: 'Indices',
+  forex: 'Forex',
+  crypto: 'Crypto',
+  futures: 'Futures',
+  options: 'Options',
+}
+
 export default function Markets() {
-  const { data, isLoading, error } = useQuotes(SYMBOLS)
-  const [tab, setTab] = useState<(typeof CLASSES)[number]>('Stocks')
+  const [params, setParams] = useSearchParams()
+  const raw = (params.get('tab') ?? 'stocks').toLowerCase() as AssetClass
+  const ac: AssetClass = raw in FROM_SLUG ? raw : 'stocks'
+  const tab = FROM_SLUG[ac]
+
+  const onTabChange = (next: (typeof CLASSES)[number]) => {
+    const slug = SLUG[next]
+    setParams(slug === 'stocks' ? {} : { tab: slug })
+  }
+
   return (
     <div className="space-y-3">
-      <h1 className="text-sm font-semibold uppercase tracking-widest">Markets</h1>
-      <Tabs tabs={CLASSES} value={tab} onChange={setTab} />
-      <Card>
-        <CardHeader title={tab} right={<DataBadge kind="delayed" source="Yahoo Finance" />} />
-        {tab === 'Stocks' ? (
-          data ? <QuotesTable data={data} /> : <QueryState loading={isLoading} error={error} />
-        ) : (
-          <p className="p-8 text-center text-sm text-muted">
-            No {tab.toLowerCase()} data yet. This asset class is enabled once a market-data provider with licensed coverage is connected.
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-sm font-semibold uppercase tracking-widest">Markets</h1>
+        {ac !== 'stocks' && (
+          <Link to={`/markets/${ac}`} className="text-xs text-cyan hover:underline">
+            Open dedicated {tab} page →
+          </Link>
         )}
-      </Card>
+      </div>
+      <Tabs tabs={CLASSES} value={tab} onChange={onTabChange} />
+      {ac === 'options' ? <OptionsMarket /> : <AssetClassMarket key={ac} assetClass={ac} />}
     </div>
   )
 }

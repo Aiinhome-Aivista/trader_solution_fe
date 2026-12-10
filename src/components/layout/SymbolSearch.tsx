@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/primitives'
 import { UNIVERSE, searchSymbols, type SearchHit } from '@/lib/market'
 import { cn } from '@/lib/utils'
 
-const TICKER = /^[A-Za-z0-9.\-^=]{1,15}$/
+const TICKER = /^[A-Za-z0-9.\-^=&]{1,20}$/
 
 /** Header search: instant local matches plus live Yahoo symbol search. Enter opens the highlighted result, or the typed ticker. */
 export default function SymbolSearch() {

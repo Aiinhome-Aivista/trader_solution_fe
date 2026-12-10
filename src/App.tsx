@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Provider } from 'react-redux'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
@@ -16,10 +16,25 @@ const StrategyLab = lazy(() => import('@/pages/StrategyLab'))
 const AiResearch = lazy(() => import('@/pages/AiResearch'))
 const QuoteDetail = lazy(() => import('@/pages/QuoteDetail'))
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
+const AssetMarket = lazy(() => import('@/pages/AssetMarket'))
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } })
 
-const BUILT = new Set(['/', '/markets', '/screener', '/charts', '/research', '/strategy-lab', '/ai'])
+const BUILT = new Set([
+  '/',
+  '/markets',
+  '/markets/etfs',
+  '/markets/indices',
+  '/markets/forex',
+  '/markets/crypto',
+  '/markets/futures',
+  '/markets/options',
+  '/screener',
+  '/charts',
+  '/research',
+  '/strategy-lab',
+  '/ai',
+])
 
 let restoring = false
 function restoreSession() {
@@ -43,6 +58,7 @@ export default function App() {
             <Route element={<AppShell />}>
               <Route index element={<Dashboard />} />
               <Route path="markets" element={<Markets />} />
+              <Route path="markets/:assetClass" element={<AssetMarket />} />
               <Route path="screener" element={<Screener />} />
               <Route path="charts" element={<Charts />} />
               <Route path="research" element={<Research />} />
