@@ -3,7 +3,7 @@ import {
   createColumnHelper, flexRender, getCoreRowModel, getSortedRowModel, useReactTable, type SortingState,
 } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, Star } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import type { Quote } from '@/lib/market'
 import { changeColor, cn, fmtCompact, fmtPct, fmtPrice } from '@/lib/utils'
 import { toggleWatch, useAppDispatch, useAppSelector } from '@/store'
@@ -11,6 +11,8 @@ import { toggleWatch, useAppDispatch, useAppSelector } from '@/store'
 const col = createColumnHelper<Quote>()
 
 export default function QuotesTable({ data }: { data: Quote[] }) {
+  const location = useLocation()
+  const from = `${location.pathname}${location.search}`
   const [sorting, setSorting] = useState<SortingState>([])
   const watch = useAppSelector((s) => s.ui.watchlist)
   const dispatch = useAppDispatch()
@@ -31,7 +33,7 @@ export default function QuotesTable({ data }: { data: Quote[] }) {
     col.accessor('symbol', {
       header: 'Symbol',
       cell: (c) => (
-        <Link to={`/charts?symbol=${c.getValue()}`} className="font-semibold text-fg hover:text-accent">
+        <Link to={`/charts?symbol=${c.getValue()}`} state={{ from }} className="font-semibold text-fg hover:text-accent">
           {c.getValue()}
         </Link>
       ),
