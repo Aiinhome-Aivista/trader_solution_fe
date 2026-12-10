@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowDown, ArrowUp, CandlestickChart, ChevronLeft, ChevronRight, RotateCcw, Search } from 'lucide-react'
+import ChartTickerSearch from '@/components/charts/ChartTickerSearch'
 import { Badge, Button, Card, CardHeader, DataBadge, EmptyState, Input, Skeleton } from '@/components/ui/primitives'
 import { useOptionsChain, useOptionUnderlyings, type OptionContract } from '@/lib/market'
 import { changeColor, cn, fmtCompact, fmtPct, fmtPrice } from '@/lib/utils'
@@ -12,7 +13,6 @@ export default function OptionsMarket() {
   const from = `${location.pathname}${location.search}`
   const { data: underlyings = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'SPY', 'QQQ'] } = useOptionUnderlyings()
   const [underlying, setUnderlying] = useState('AAPL')
-  const [customSym, setCustomSym] = useState('')
   const [expiration, setExpiration] = useState<string>('')
   const [optionType, setOptionType] = useState<'' | 'call' | 'put'>('')
   const [minStrike, setMinStrike] = useState('')
@@ -76,15 +76,6 @@ export default function OptionsMarket() {
     setPage(1)
   }
 
-  const applyCustomUnderlying = (e: React.FormEvent) => {
-    e.preventDefault()
-    const next = customSym.trim().toUpperCase()
-    if (!next) return
-    setUnderlying(next)
-    setExpiration('')
-    setPage(1)
-  }
-
   const selectCls = 'h-8 rounded border border-line bg-bg-2 px-2.5 text-xs text-fg hover:border-cyan focus:border-cyan focus:outline-none'
 
   const cols: { id: keyof OptionContract; label: string; numeric?: boolean }[] = [
@@ -105,6 +96,15 @@ export default function OptionsMarket() {
     <div className="space-y-3">
       <Card className="p-3 space-y-2.5">
         <div className="flex flex-wrap items-center gap-2.5">
+          <ChartTickerSearch
+            symbol={underlying}
+            onSelect={(sym) => {
+              setUnderlying(sym)
+              setExpiration('')
+              setPage(1)
+            }}
+          />
+
           <select
             value={underlyings.includes(underlying) ? underlying : ''}
             onChange={(e) => {
@@ -114,22 +114,11 @@ export default function OptionsMarket() {
               setPage(1)
             }}
             className={selectCls}
-            aria-label="Underlying"
+            aria-label="Popular underlyings"
           >
             {!underlyings.includes(underlying) && <option value="">{underlying} (Custom)</option>}
             {underlyings.map((u) => <option key={u} value={u}>{u}</option>)}
           </select>
-
-          <form onSubmit={applyCustomUnderlying} className="flex items-center gap-1.5">
-            <Input
-              value={customSym}
-              onChange={(e) => setCustomSym(e.target.value)}
-              placeholder="Other ticker (e.g. AMD)"
-              className="w-36 text-xs"
-              aria-label="Custom underlying ticker"
-            />
-            <Button type="submit" variant="outline" size="sm">Load</Button>
-          </form>
 
           <select
             value={expiration || (data?.selectedExpiration ? String(data.selectedExpiration) : '')}

@@ -108,7 +108,7 @@ export default function ChartTickerSearch({
         ref={inputRef}
         type="text"
         value={displayValue}
-        placeholder="Search global ticker (e.g. RELIANCE.NS, BTC-USD)"
+        placeholder="Search company name or ticker…"
         aria-label="Search chart ticker"
         role="combobox"
         aria-expanded={open && rows.length > 0}
