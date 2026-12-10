@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { ArrowLeft, ExternalLink, Maximize2 } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Maximize2, Search } from 'lucide-react'
 import PriceChart, { type ChartType } from '@/components/charts/PriceChart'
 import { QueryState } from '@/components/ui/QueryState'
 import { Badge, Card, CardHeader, DataBadge } from '@/components/ui/primitives'
@@ -88,15 +88,25 @@ export default function QuoteDetail() {
             <span className="text-sm text-muted">Live quote unavailable</span>
           )}
           <DataBadge kind={q.dataKind} source={q.source} asOf={asOfStr} />
-          <Link
-            to={`/charts?symbol=${encodeURIComponent(q.symbol)}`}
-            state={{ from }}
-            title="Open in full chart"
-            aria-label="Open in full chart"
-            className="ml-auto self-start inline-flex items-center justify-center rounded p-1.5 text-muted hover:bg-bg-2 hover:text-fg"
-          >
-            <Maximize2 size={16} />
-          </Link>
+          <div className="ml-auto self-start flex items-center gap-2">
+            <Link
+              to={`/research/${encodeURIComponent(q.symbol)}`}
+              title="Open Company Research & Insights"
+              className="inline-flex items-center gap-1.5 rounded border border-line bg-bg-2 px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-cyan hover:text-cyan"
+            >
+              <Search size={13} />
+              <span>Company Insights</span>
+            </Link>
+            <Link
+              to={`/charts?symbol=${encodeURIComponent(q.symbol)}`}
+              state={{ from }}
+              title="Open in full chart"
+              aria-label="Open in full chart"
+              className="inline-flex items-center justify-center rounded p-1.5 text-muted hover:bg-bg-2 hover:text-fg"
+            >
+              <Maximize2 size={16} />
+            </Link>
+          </div>
         </div>
       ) : (
         <QueryState loading={qLoading} error={qError ?? new Error('Unknown symbol')} />
