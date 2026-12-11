@@ -17,6 +17,7 @@ const AiResearch = lazy(() => import('@/pages/AiResearch'))
 const QuoteDetail = lazy(() => import('@/pages/QuoteDetail'))
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const AssetMarket = lazy(() => import('@/pages/AssetMarket'))
+const News = lazy(() => import('@/pages/News'))
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } })
 
@@ -32,6 +33,7 @@ const BUILT = new Set([
   '/screener',
   '/charts',
   '/research',
+  '/news',
   '/strategy-lab',
   '/ai',
 ])
@@ -63,6 +65,7 @@ export default function App() {
               <Route path="charts" element={<Charts />} />
               <Route path="research" element={<Research />} />
               <Route path="research/:symbol" element={<Research />} />
+              <Route path="news" element={<News />} />
               <Route path="strategy-lab" element={<StrategyLab />} />
               <Route path="ai" element={<AiResearch />} />
               <Route path="quote/:symbol" element={<QuoteDetail />} />
