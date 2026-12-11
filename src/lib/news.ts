@@ -69,6 +69,7 @@ export const useMarketNews = (params: {
   category?: string
   q?: string
   symbol?: string
+  symbols?: string
   publisher?: string
   sort_by?: 'latest' | 'relevance'
   page?: number

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { CalendarDays, ChevronLeft, ChevronRight, Globe, List, RefreshCw, RotateCcw, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { CalendarDays, ChevronLeft, ChevronRight, Globe, List, RefreshCw, RotateCcw, Search, X } from 'lucide-react'
 import { Badge, Button, Card, CardHeader, DataBadge, EmptyState, Input, Skeleton } from '@/components/ui/primitives'
 import { ECONOMIC_CATEGORIES, useEconomicEvents, type EconomicEventItem } from '@/lib/events'
 import { cn } from '@/lib/utils'
@@ -52,6 +52,8 @@ export default function EconomicCalendar() {
   const [fromDate, setFromDate] = useState(() => isoDate(new Date()))
   const [toDate, setToDate] = useState(() => isoDate(addDays(new Date(), 14)))
   const [quickRange, setQuickRange] = useState<string>('')
+  const [searchText, setSearchText] = useState('')
+  const [debouncedQ, setDebouncedQ] = useState('')
   const [country, setCountry] = useState('')
   const [region, setRegion] = useState('')
   const [category, setCategory] = useState('')
@@ -68,7 +70,16 @@ export default function EconomicCalendar() {
   const monthStart = isoDate(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1))
   const monthEnd = isoDate(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1, 0))
 
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedQ(searchText.trim())
+      setPage(1)
+    }, 250)
+    return () => clearTimeout(t)
+  }, [searchText])
+
   const query = useEconomicEvents({
+    q: debouncedQ || undefined,
     country: country || undefined,
     region: region || undefined,
     category: category || undefined,
@@ -114,6 +125,8 @@ export default function EconomicCalendar() {
   }
 
   const resetAll = () => {
+    setSearchText('')
+    setDebouncedQ('')
     setCountry('')
     setRegion('')
     setCategory('')
@@ -216,6 +229,17 @@ export default function EconomicCalendar() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 border-t border-line/60 pt-2.5">
+          <div className="relative w-56 max-w-full">
+            <Search size={14} className="pointer-events-none absolute left-2.5 top-2 text-muted" />
+            <Input
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              placeholder="Search economic events…"
+              className="pl-8 text-xs"
+              aria-label="Search economic events"
+            />
+          </div>
+
           <select value={country} onChange={(e) => { setCountry(e.target.value); setPage(1) }} className={selectCls} aria-label="Country filter">
             <option value="">All Countries</option>
             {(query.data?.countries ?? []).map((c) => <option key={c} value={c}>{c}</option>)}

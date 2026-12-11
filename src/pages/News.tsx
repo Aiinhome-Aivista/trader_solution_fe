@@ -10,13 +10,19 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
+  Star,
 } from 'lucide-react'
 import ChartTickerSearch from '@/components/charts/ChartTickerSearch'
+import CorporateActions from '@/components/news/CorporateActions'
+import DividendsCalendar from '@/components/news/DividendsCalendar'
+import EarningsCalendar from '@/components/news/EarningsCalendar'
 import EconomicCalendar from '@/components/news/EconomicCalendar'
-import { Badge, Button, Card, CardHeader, DataBadge, EmptyState, Input, Skeleton, Tabs } from '@/components/ui/primitives'
+import IpoCalendar from '@/components/news/IpoCalendar'
+import { Badge, Button, Card, DataBadge, EmptyState, Input, Skeleton, Tabs } from '@/components/ui/primitives'
 import { timeAgo } from '@/lib/market'
 import { NEWS_CATEGORIES, useCompanyNews, useMarketNews, type NewsArticle } from '@/lib/news'
 import { cn } from '@/lib/utils'
+import { useAppSelector } from '@/store'
 
 const TABS = [
   'Market News',
@@ -129,12 +135,21 @@ function PaginationBar({
 export default function News() {
   const location = useLocation()
   const [params, setParams] = useSearchParams()
+  const watch = useAppSelector((s) => s.ui.watchlist)
   const initialTab: NewsTab =
     params.get('tab') === 'company'
       ? 'Company News'
       : params.get('tab') === 'economic'
         ? 'Economic Calendar'
-        : 'Market News'
+        : params.get('tab') === 'earnings'
+          ? 'Earnings'
+          : params.get('tab') === 'dividends'
+            ? 'Dividends'
+            : params.get('tab') === 'ipos'
+              ? 'IPOs'
+              : params.get('tab') === 'actions'
+                ? 'Corporate Actions'
+                : 'Market News'
   const [tab, setTab] = useState<NewsTab>(initialTab)
 
   // Market News state
@@ -142,6 +157,7 @@ export default function News() {
   const [searchText, setSearchText] = useState('')
   const [debouncedQ, setDebouncedQ] = useState('')
   const [publisher, setPublisher] = useState('')
+  const [watchlistOnly, setWatchlistOnly] = useState(false)
   const [sortBy, setSortBy] = useState<'latest' | 'relevance'>('latest')
   const [marketPage, setMarketPage] = useState(1)
 
@@ -160,6 +176,7 @@ export default function News() {
   const marketQuery = useMarketNews({
     category,
     q: debouncedQ || undefined,
+    symbols: watchlistOnly && watch.length > 0 ? watch.join(',') : undefined,
     publisher: publisher || undefined,
     sort_by: sortBy,
     page: marketPage,
@@ -182,6 +199,10 @@ export default function News() {
     setTab(next)
     if (next === 'Company News') setParams({ tab: 'company', symbol: companySym })
     else if (next === 'Economic Calendar') setParams({ tab: 'economic' })
+    else if (next === 'Earnings') setParams({ tab: 'earnings' })
+    else if (next === 'Dividends') setParams({ tab: 'dividends' })
+    else if (next === 'IPOs') setParams({ tab: 'ipos' })
+    else if (next === 'Corporate Actions') setParams({ tab: 'actions' })
     else if (next === 'Market News') setParams({})
   }
 
@@ -190,6 +211,7 @@ export default function News() {
     setSearchText('')
     setDebouncedQ('')
     setPublisher('')
+    setWatchlistOnly(false)
     setSortBy('latest')
     setMarketPage(1)
   }
@@ -278,6 +300,20 @@ export default function News() {
                 <option value="relevance">Sort: Relevance</option>
               </select>
 
+              {watch.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => { setWatchlistOnly((w) => !w); setMarketPage(1) }}
+                  className={cn(
+                    'inline-flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs transition-colors',
+                    watchlistOnly ? 'border-warn bg-warn/15 font-medium text-warn' : 'border-line bg-bg-2 text-fg-2 hover:border-cyan hover:text-cyan',
+                  )}
+                >
+                  <Star size={12} className={watchlistOnly ? 'fill-warn text-warn' : ''} />
+                  My Watchlist News
+                </button>
+              )}
+
               <Button type="button" variant="ghost" size="sm" onClick={resetMarketFilters} className="ml-auto">
                 <RotateCcw size={13} /> Reset
               </Button>
@@ -358,6 +394,28 @@ export default function News() {
                 </Link>
               </div>
             </div>
+            {watch.length > 0 && (
+              <div className="mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-line/60 pt-2 text-[11px]">
+                <span className="inline-flex items-center gap-1 text-muted"><Star size={11} className="fill-warn text-warn" /> Watchlist:</span>
+                {watch.map((sym) => (
+                  <button
+                    key={sym}
+                    type="button"
+                    onClick={() => {
+                      setCompanySym(sym)
+                      setCompanyPage(1)
+                      setParams({ tab: 'company', symbol: sym })
+                    }}
+                    className={cn(
+                      'rounded border px-2 py-0.5 font-semibold transition-colors',
+                      companySym === sym ? 'border-accent bg-accent/15 text-accent' : 'border-line bg-bg-2 text-fg-2 hover:border-cyan hover:text-cyan',
+                    )}
+                  >
+                    {sym}
+                  </button>
+                ))}
+              </div>
+            )}
           </Card>
 
           {companyQuery.isLoading ? (
@@ -395,16 +453,13 @@ export default function News() {
 
       {tab === 'Economic Calendar' && <EconomicCalendar />}
 
-      {tab !== 'Market News' && tab !== 'Company News' && tab !== 'Economic Calendar' && (
-        <Card>
-          <CardHeader title={tab} />
-          <EmptyState
-            icon={<Newspaper size={24} />}
-            title={`${tab} is planned for a later phase`}
-            hint="Structured event feeds for this tab will be enabled in subsequent phases."
-          />
-        </Card>
-      )}
+      {tab === 'Earnings' && <EarningsCalendar />}
+
+      {tab === 'Dividends' && <DividendsCalendar />}
+
+      {tab === 'IPOs' && <IpoCalendar />}
+
+      {tab === 'Corporate Actions' && <CorporateActions />}
     </div>
   )
 }
