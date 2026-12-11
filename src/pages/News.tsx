@@ -12,6 +12,7 @@ import {
   Search,
 } from 'lucide-react'
 import ChartTickerSearch from '@/components/charts/ChartTickerSearch'
+import EconomicCalendar from '@/components/news/EconomicCalendar'
 import { Badge, Button, Card, CardHeader, DataBadge, EmptyState, Input, Skeleton, Tabs } from '@/components/ui/primitives'
 import { timeAgo } from '@/lib/market'
 import { NEWS_CATEGORIES, useCompanyNews, useMarketNews, type NewsArticle } from '@/lib/news'
@@ -76,7 +77,12 @@ function NewsCard({ article }: { article: NewsArticle }) {
 
         {article.relatedSymbols.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">
-            {article.relatedSymbols.slice(0, 6).map((sym) => (
+            {article.relatedSymbols
+              .flatMap((s) => s.split(','))
+              .map((s) => s.trim())
+              .filter(Boolean)
+              .slice(0, 6)
+              .map((sym) => (
               <Link
                 key={sym}
                 to={`/quote/${encodeURIComponent(sym)}`}
@@ -123,7 +129,12 @@ function PaginationBar({
 export default function News() {
   const location = useLocation()
   const [params, setParams] = useSearchParams()
-  const initialTab = params.get('tab') === 'company' ? 'Company News' : 'Market News'
+  const initialTab: NewsTab =
+    params.get('tab') === 'company'
+      ? 'Company News'
+      : params.get('tab') === 'economic'
+        ? 'Economic Calendar'
+        : 'Market News'
   const [tab, setTab] = useState<NewsTab>(initialTab)
 
   // Market News state
@@ -170,6 +181,7 @@ export default function News() {
   const handleTabChange = (next: NewsTab) => {
     setTab(next)
     if (next === 'Company News') setParams({ tab: 'company', symbol: companySym })
+    else if (next === 'Economic Calendar') setParams({ tab: 'economic' })
     else if (next === 'Market News') setParams({})
   }
 
@@ -381,13 +393,15 @@ export default function News() {
         </div>
       )}
 
-      {tab !== 'Market News' && tab !== 'Company News' && (
+      {tab === 'Economic Calendar' && <EconomicCalendar />}
+
+      {tab !== 'Market News' && tab !== 'Company News' && tab !== 'Economic Calendar' && (
         <Card>
           <CardHeader title={tab} />
           <EmptyState
             icon={<Newspaper size={24} />}
             title={`${tab} is planned for a later phase`}
-            hint="Phase 1 includes Market News and Company News. Structured event feeds will be enabled in subsequent phases."
+            hint="Structured event feeds for this tab will be enabled in subsequent phases."
           />
         </Card>
       )}
