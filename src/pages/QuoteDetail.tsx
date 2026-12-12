@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ArrowLeft, ExternalLink, Maximize2, Search } from 'lucide-react'
 import PriceChart, { type ChartType } from '@/components/charts/PriceChart'
+import NewsPreviewPopover from '@/components/news/NewsPreviewPopover'
 import { QueryState } from '@/components/ui/QueryState'
 import { Badge, Card, CardHeader, DataBadge } from '@/components/ui/primitives'
 import { timeAgo, useCandles, useInstrumentDetail, useNews } from '@/lib/market'
@@ -159,12 +160,14 @@ export default function QuoteDetail() {
           ) : (
             <ul className="divide-y divide-line/50">
               {news.slice(0, 6).map((n) => (
-                <li key={n.url} className="px-4 py-2.5">
-                  <a href={n.url} target="_blank" rel="noreferrer" className="group flex items-start justify-between gap-2 text-xs hover:text-cyan">
-                    <span className="line-clamp-2 text-fg group-hover:text-cyan">{n.title}</span>
-                    <ExternalLink size={12} className="mt-0.5 shrink-0 text-muted" />
-                  </a>
-                  <span className="text-[10px] text-muted">{n.source} · {timeAgo(n.publishedAt)} ago</span>
+                <li key={n.url}>
+                  <NewsPreviewPopover article={n} className="px-4 py-2.5">
+                    <a href={n.url} target="_blank" rel="noreferrer" className="group flex items-start justify-between gap-2 text-xs hover:text-cyan">
+                      <span className="line-clamp-2 text-fg group-hover:text-cyan">{n.title}</span>
+                      <ExternalLink size={12} className="mt-0.5 shrink-0 text-muted" />
+                    </a>
+                    <span className="text-[10px] text-muted">{n.source} · {timeAgo(n.publishedAt)} ago</span>
+                  </NewsPreviewPopover>
                 </li>
               ))}
             </ul>

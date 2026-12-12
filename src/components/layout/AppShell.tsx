@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   Bell, Briefcase, CandlestickChart, FileText, FlaskConical, Gauge, Globe, LayoutDashboard,
-  LineChart, Newspaper, PanelLeftClose, PanelLeftOpen, Search, Settings, SlidersHorizontal,
+  LineChart, Newspaper, PanelLeftClose, PanelLeftOpen, Search, Settings,
   Star, Radar, LogOut, Moon, Sun, Sparkles, type LucideIcon,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -15,9 +15,8 @@ import { useTheme } from '@/lib/theme'
 export const NAV: { to: string; label: string; icon: LucideIcon; group: string }[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, group: 'Market' },
   { to: '/markets', label: 'Markets', icon: Globe, group: 'Market' },
-  { to: '/screener', label: 'Stock Screener', icon: SlidersHorizontal, group: 'Market' },
+  { to: '/research', label: 'Company Insights', icon: Search, group: 'Market' },
   { to: '/charts', label: 'Advanced Charts', icon: CandlestickChart, group: 'Market' },
-  { to: '/research', label: 'Company Research', icon: Search, group: 'Research' },
   { to: '/financials', label: 'Financial Statements', icon: FileText, group: 'Research' },
   { to: '/ai', label: 'AI Research', icon: Sparkles, group: 'Research' },
   { to: '/intelligence', label: 'Market Intelligence', icon: Radar, group: 'Research' },

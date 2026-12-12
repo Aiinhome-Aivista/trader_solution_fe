@@ -6,7 +6,6 @@ import AppShell, { NAV } from '@/components/layout/AppShell'
 import Auth from '@/pages/Auth'
 import Markets from '@/pages/Markets'
 import Placeholder from '@/pages/Placeholder'
-import Screener from '@/pages/Screener'
 import { api } from '@/lib/api'
 import { signedIn, signedOut, store } from '@/store'
 
@@ -31,7 +30,6 @@ const BUILT = new Set([
   '/markets/crypto',
   '/markets/futures',
   '/markets/options',
-  '/screener',
   '/charts',
   '/research',
   '/financials',
@@ -63,7 +61,6 @@ export default function App() {
               <Route index element={<Dashboard />} />
               <Route path="markets" element={<Markets />} />
               <Route path="markets/:assetClass" element={<AssetMarket />} />
-              <Route path="screener" element={<Screener />} />
               <Route path="charts" element={<Charts />} />
               <Route path="research" element={<Research />} />
               <Route path="research/:symbol" element={<Research />} />

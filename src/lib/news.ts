@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import type { DataKind } from '@/lib/market'
+import type { DataKind, NewsItem } from '@/lib/market'
 
 export const NEWS_CATEGORIES = [
   'All News',
@@ -23,6 +23,7 @@ export interface NewsArticle {
   summary: string | null
   contentUrl: string
   imageUrl: string | null
+  videoUrl?: string | null
   publisher: string
   category: string
   relatedSymbols: string[]
@@ -96,3 +97,47 @@ export const useCompanyNews = (
     staleTime: 120_000,
     refetchInterval: 300_000,
   })
+
+export interface PreviewArticle {
+  id: string
+  headline: string
+  summary: string | null
+  contentUrl: string
+  imageUrl: string | null
+  videoUrl: string | null
+  publisher: string
+  category?: string
+  relatedSymbols: string[]
+  publishedAt: number
+  source: string
+}
+
+export function toPreviewArticle(item: NewsItem | NewsArticle): PreviewArticle {
+  if ('headline' in item) {
+    return {
+      id: item.providerArticleId || item.contentUrl,
+      headline: item.headline,
+      summary: item.summary,
+      contentUrl: item.contentUrl,
+      imageUrl: item.imageUrl,
+      videoUrl: item.videoUrl ?? null,
+      publisher: item.publisher,
+      category: item.category,
+      relatedSymbols: item.relatedSymbols ?? [],
+      publishedAt: item.publishedAt,
+      source: item.source,
+    }
+  }
+  return {
+    id: item.url,
+    headline: item.title,
+    summary: item.summary ?? null,
+    contentUrl: item.url,
+    imageUrl: item.imageUrl ?? null,
+    videoUrl: item.videoUrl ?? null,
+    publisher: item.source,
+    relatedSymbols: item.relatedSymbols ?? [],
+    publishedAt: item.publishedAt,
+    source: item.source,
+  }
+}

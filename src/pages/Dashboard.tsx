@@ -5,6 +5,7 @@ import { Sparkles } from 'lucide-react'
 import { Badge, Card, CardHeader, DataBadge, Skeleton } from '@/components/ui/primitives'
 import { useThemeColors } from '@/lib/theme'
 import { INDEX_SYMBOLS, timeAgo, useNews, useQuotes, type Quote } from '@/lib/market'
+import NewsPreviewPopover from '@/components/news/NewsPreviewPopover'
 import { COUNTRIES, UNIVERSES } from '@/lib/universes'
 import { changeColor, cn, fmtCompact, fmtPct, fmtPrice } from '@/lib/utils'
 import { useAppSelector } from '@/store'
@@ -292,9 +293,11 @@ export default function Dashboard() {
           {newsError && <p className="p-4 text-sm text-muted">News is unavailable right now.</p>}
           <ul>
             {news.slice(0, 6).map((n) => (
-              <li key={n.url} className="border-b border-line/50 px-4 py-2 last:border-0">
-                <a href={n.url} target="_blank" rel="noreferrer noopener" className="text-sm hover:text-accent">{n.title}</a>
-                <div className="text-xs text-muted">{n.source} · {timeAgo(n.publishedAt)} ago</div>
+              <li key={n.url} className="border-b border-line/50 last:border-0">
+                <NewsPreviewPopover article={n} className="px-4 py-2">
+                  <a href={n.url} target="_blank" rel="noreferrer noopener" className="text-sm hover:text-accent">{n.title}</a>
+                  <div className="text-xs text-muted">{n.source} · {timeAgo(n.publishedAt)} ago</div>
+                </NewsPreviewPopover>
               </li>
             ))}
           </ul>

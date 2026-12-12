@@ -18,6 +18,7 @@ import DividendsCalendar from '@/components/news/DividendsCalendar'
 import EarningsCalendar from '@/components/news/EarningsCalendar'
 import EconomicCalendar from '@/components/news/EconomicCalendar'
 import IpoCalendar from '@/components/news/IpoCalendar'
+import NewsPreviewPopover from '@/components/news/NewsPreviewPopover'
 import { Badge, Button, Card, DataBadge, EmptyState, Input, Skeleton, Tabs } from '@/components/ui/primitives'
 import { timeAgo } from '@/lib/market'
 import { NEWS_CATEGORIES, useCompanyNews, useMarketNews, type NewsArticle } from '@/lib/news'
@@ -39,6 +40,7 @@ type NewsTab = (typeof TABS)[number]
 function NewsCard({ article }: { article: NewsArticle }) {
   const [imgFailed, setImgFailed] = useState(false)
   return (
+    <NewsPreviewPopover article={article}>
     <Card className="flex flex-col gap-3 p-3.5 transition-colors hover:border-cyan/60 sm:flex-row">
       {article.imageUrl && !imgFailed ? (
         <a href={article.contentUrl} target="_blank" rel="noreferrer noopener" className="shrink-0">
@@ -101,6 +103,7 @@ function NewsCard({ article }: { article: NewsArticle }) {
         )}
       </div>
     </Card>
+    </NewsPreviewPopover>
   )
 }
 

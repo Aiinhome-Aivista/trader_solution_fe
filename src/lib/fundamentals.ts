@@ -255,3 +255,86 @@ export const useFinancialRatios = (symbol: string, period: PeriodType, enabled =
     enabled: enabled && symbol.trim().length > 0,
     staleTime: 600_000,
   })
+
+export const SUPPORTED_CURRENCIES = [
+  'USD', 'INR', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY', 'HKD', 'SGD',
+  'KRW', 'BRL', 'AED', 'SAR', 'SEK', 'NOK', 'DKK', 'NZD', 'ZAR', 'MXN', 'TWD',
+] as const
+
+export interface FxRateResponse {
+  fromCurrency: string
+  toCurrency: string
+  rate: number
+  source: string
+  fetchedAt: number
+}
+
+export const useFxRate = (fromCurrency: string | null | undefined, toCurrency: string | null | undefined) => {
+  const src = fromCurrency?.trim().toUpperCase() ?? ''
+  const dst = toCurrency?.trim().toUpperCase() ?? ''
+  return useQuery({
+    queryKey: ['fx-rate', src, dst],
+    queryFn: () => api.request<FxRateResponse>(`/fundamentals/fx-rate?from_currency=${encodeURIComponent(src)}&to_currency=${encodeURIComponent(dst)}`),
+    enabled: src.length === 3 && dst.length === 3 && src !== dst,
+    staleTime: 900_000,
+    retry: 1,
+  })
+}
+
+function scaleMonetary<T extends { currency?: string | null }>(item: T, keys: readonly (keyof T)[], rate: number, currency: string): T {
+  const out = { ...item, currency }
+  for (const k of keys) {
+    const v = item[k]
+    if (typeof v === 'number') (out as Record<string, unknown>)[k as string] = v * rate
+  }
+  return out
+}
+
+const INCOME_MONETARY_KEYS = [
+  'totalRevenue', 'operatingRevenue', 'costOfRevenue', 'grossProfit',
+  'researchAndDevelopment', 'sellingGeneralAndAdmin', 'otherOperatingExpenses', 'totalOperatingExpenses',
+  'operatingIncome', 'ebitda', 'depreciationAndAmortization', 'ebit', 'interestExpense',
+  'incomeBeforeTax', 'incomeTaxExpense', 'netIncome', 'netIncomeCommon', 'basicEps', 'dilutedEps',
+] as const
+
+const BALANCE_MONETARY_KEYS = [
+  'cashAndEquivalents', 'shortTermInvestments', 'accountsReceivable', 'inventory', 'otherCurrentAssets', 'totalCurrentAssets',
+  'propertyPlantEquipment', 'goodwill', 'intangibleAssets', 'longTermInvestments', 'otherNonCurrentAssets', 'totalNonCurrentAssets', 'totalAssets',
+  'accountsPayable', 'shortTermDebt', 'currentPortionLongTermDebt', 'otherCurrentLiabilities', 'totalCurrentLiabilities',
+  'longTermDebt', 'deferredTaxLiabilities', 'otherNonCurrentLiabilities', 'totalNonCurrentLiabilities', 'totalLiabilities',
+  'commonStock', 'retainedEarnings', 'additionalPaidInCapital', 'treasuryStock', 'otherEquity', 'totalEquity',
+  'totalDebt', 'workingCapital', 'netDebt', 'bookValue', 'equationDiff',
+] as const
+
+const CASHFLOW_MONETARY_KEYS = [
+  'netIncome', 'depreciationAndAmortization', 'stockBasedCompensation', 'deferredTaxes', 'changesInWorkingCapital', 'otherOperatingActivities', 'operatingCashFlow',
+  'capitalExpenditures', 'acquisitions', 'investmentsPurchased', 'investmentsSold', 'otherInvestingActivities', 'investingCashFlow',
+  'debtIssued', 'debtRepaid', 'stockIssued', 'stockRepurchased', 'dividendsPaid', 'otherFinancingActivities', 'financingCashFlow',
+  'beginningCash', 'netChangeInCash', 'endingCash', 'freeCashFlow',
+] as const
+
+const RATIO_MONETARY_KEYS = ['eps', 'bookValuePerShare', 'enterpriseValue'] as const
+
+export const convertIncomePeriods = (rows: IncomeStatementPeriod[], rate: number, currency: string) =>
+  rate === 1 ? rows : rows.map((r) => scaleMonetary(r, INCOME_MONETARY_KEYS, rate, currency))
+
+export const convertBalancePeriods = (rows: BalanceSheetPeriod[], rate: number, currency: string) =>
+  rate === 1 ? rows : rows.map((r) => scaleMonetary(r, BALANCE_MONETARY_KEYS, rate, currency))
+
+export const convertCashFlowPeriods = (rows: CashFlowPeriod[], rate: number, currency: string) =>
+  rate === 1 ? rows : rows.map((r) => scaleMonetary(r, CASHFLOW_MONETARY_KEYS, rate, currency))
+
+export const convertRatioPeriods = (rows: FinancialRatioPeriod[], rate: number, currency: string) =>
+  rate === 1 ? rows : rows.map((r) => scaleMonetary(r, RATIO_MONETARY_KEYS, rate, currency))
+
+export function convertSummaryCurrency(summary: FinancialSummaryResponse, rate: number, currency: string): FinancialSummaryResponse {
+  if (rate === 1) return summary
+  return {
+    ...summary,
+    profile: scaleMonetary(summary.profile, ['marketCap', 'price'], rate, currency),
+    income: convertIncomePeriods(summary.income, rate, currency),
+    balance: convertBalancePeriods(summary.balance, rate, currency),
+    cashflow: convertCashFlowPeriods(summary.cashflow, rate, currency),
+    ratios: convertRatioPeriods(summary.ratios, rate, currency),
+  }
+}

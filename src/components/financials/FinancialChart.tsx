@@ -60,7 +60,7 @@ export default function FinancialChart({
                 <CartesianGrid strokeDasharray="3 3" stroke={c.line} opacity={0.4} />
                 <XAxis dataKey="label" tick={{ fill: c.fg2, fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: c.fg2, fontSize: 11 }} axisLine={false} tickLine={false} width={54} />
-                <Tooltip contentStyle={{ backgroundColor: c.card, borderColor: c.line, fontSize: 12 }} />
+                <Tooltip cursor={false} contentStyle={{ backgroundColor: c.card, borderColor: c.line, color: c.fg, fontSize: 12 }} />
                 {series.length > 1 && <Legend wrapperStyle={{ fontSize: 11 }} />}
                 {series.map((s) => (
                   <Line
@@ -80,7 +80,7 @@ export default function FinancialChart({
                 <CartesianGrid strokeDasharray="3 3" stroke={c.line} opacity={0.4} />
                 <XAxis dataKey="label" tick={{ fill: c.fg2, fontSize: 11 }} axisLine={false} tickLine={false} />
                 <YAxis tick={{ fill: c.fg2, fontSize: 11 }} axisLine={false} tickLine={false} width={54} />
-                <Tooltip contentStyle={{ backgroundColor: c.card, borderColor: c.line, fontSize: 12 }} />
+                <Tooltip cursor={false} contentStyle={{ backgroundColor: c.card, borderColor: c.line, color: c.fg, fontSize: 12 }} />
                 {series.length > 1 && <Legend wrapperStyle={{ fontSize: 11 }} />}
                 {series.map((s) => (
                   <Bar

@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Search } from 'lucide-react'
+import { FileText, Search } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import PriceChart from '@/components/charts/PriceChart'
+import NewsPreviewPopover from '@/components/news/NewsPreviewPopover'
 import ResearchNote from '@/components/research/ResearchNote'
 import { QueryState } from '@/components/ui/QueryState'
 import { Button, Card, CardHeader, DataBadge, EmptyState, Input, Metric } from '@/components/ui/primitives'
@@ -71,7 +72,7 @@ export default function Research() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-sm font-semibold uppercase tracking-widest">Company Research</h1>
+        <h1 className="text-sm font-semibold uppercase tracking-widest">Company Insights</h1>
         <form ref={box} onSubmit={submit} className="relative flex w-full max-w-md gap-2">
           <div className="relative flex-1">
             <Search size={14} className="pointer-events-none absolute left-2.5 top-2.5 text-muted" />
@@ -156,6 +157,14 @@ function Company({ symbol }: { symbol: string }) {
           {quote.change > 0 ? '+' : ''}{fmtPrice(quote.change)} ({fmtPct(quote.changePct)})
         </span>
         <DataBadge kind="delayed" source="Yahoo Finance" />
+        <Link
+          to={`/financials/${encodeURIComponent(quote.symbol)}`}
+          className="ml-auto inline-flex items-center gap-1.5 rounded border border-line bg-bg-2 px-2.5 py-1.5 text-xs font-medium text-fg-2 transition-colors hover:border-cyan hover:text-cyan"
+          title="Open Financial Statements"
+        >
+          <FileText size={13} />
+          <span>Financial Statements</span>
+        </Link>
       </div>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-6">
         <Metric label="Prev close" value={fmtPrice(quote.prevClose)} />
@@ -182,9 +191,11 @@ function Company({ symbol }: { symbol: string }) {
           <CardHeader title="News" />
           <ul className="max-h-[340px] overflow-y-auto">
             {news.map((n) => (
-              <li key={n.url} className="border-b border-line/50 px-3 py-2 last:border-0">
-                <a href={n.url} target="_blank" rel="noreferrer noopener" className="text-[13px] hover:text-cyan">{n.title}</a>
-                <div className="text-[11px] text-muted">{n.source} · {timeAgo(n.publishedAt)} ago</div>
+              <li key={n.url} className="border-b border-line/50 last:border-0">
+                <NewsPreviewPopover article={n} className="px-3 py-2">
+                  <a href={n.url} target="_blank" rel="noreferrer noopener" className="text-[13px] hover:text-cyan">{n.title}</a>
+                  <div className="text-[11px] text-muted">{n.source} · {timeAgo(n.publishedAt)} ago</div>
+                </NewsPreviewPopover>
               </li>
             ))}
             {news.length === 0 && <li className="p-3 text-xs text-muted">No recent headlines.</li>}

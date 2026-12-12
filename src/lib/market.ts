@@ -125,6 +125,10 @@ export interface NewsItem {
   url: string
   source: string
   publishedAt: number
+  summary?: string | null
+  imageUrl?: string | null
+  videoUrl?: string | null
+  relatedSymbols?: string[]
 }
 
 /** Tracked universe: Yahoo symbol -> sector. */

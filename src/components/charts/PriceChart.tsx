@@ -37,7 +37,7 @@ export default function PriceChart({
   useEffect(() => {
     if (!ref.current) return
     const chart = createChart(ref.current, {
-      layout: { background: { type: ColorType.Solid, color: c.card }, textColor: c.fg2, fontFamily: 'IBM Plex Mono, monospace', fontSize: 11 },
+      layout: { background: { type: ColorType.Solid, color: c.card }, textColor: c.fg2, fontFamily: 'IBM Plex Mono, monospace', fontSize: 11, attributionLogo: false },
       grid: { vertLines: { color: rgba(c.line, 0.35) }, horzLines: { color: rgba(c.line, 0.35) } },
       rightPriceScale: { borderColor: c.line },
       timeScale: { borderColor: c.line, timeVisible: intraday, secondsVisible: false },

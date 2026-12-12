@@ -1,6 +1,6 @@
 import { RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/primitives'
-import { UNIT_LABEL, type PeriodType, type UnitScale } from '@/lib/fundamentals'
+import { SUPPORTED_CURRENCIES, UNIT_LABEL, type PeriodType, type UnitScale } from '@/lib/fundamentals'
 import { cn } from '@/lib/utils'
 
 export default function FinancialPeriodSelector({
@@ -8,7 +8,12 @@ export default function FinancialPeriodSelector({
   onPeriod,
   unit,
   onUnit,
-  currency,
+  reportedCurrency,
+  displayCurrency,
+  onCurrency,
+  fxRate,
+  fxLoading,
+  fxError,
   onRefresh,
   isFetching,
 }: {
@@ -16,10 +21,19 @@ export default function FinancialPeriodSelector({
   onPeriod: (p: PeriodType) => void
   unit: UnitScale
   onUnit: (u: UnitScale) => void
-  currency?: string | null
+  reportedCurrency?: string | null
+  displayCurrency: string
+  onCurrency: (c: string) => void
+  fxRate?: number
+  fxLoading?: boolean
+  fxError?: boolean
   onRefresh: () => void
   isFetching?: boolean
 }) {
+  const rep = reportedCurrency?.trim().toUpperCase() || null
+  const currencies = Array.from(new Set([...(rep ? [rep] : []), ...SUPPORTED_CURRENCIES]))
+  const selected = displayCurrency || rep || 'USD'
+
   return (
     <div className="flex flex-wrap items-center gap-2.5 text-xs">
       <div className="flex rounded border border-line bg-bg-2 p-0.5" role="group" aria-label="Reporting period">
@@ -49,9 +63,28 @@ export default function FinancialPeriodSelector({
         ))}
       </select>
 
-      {currency && (
-        <span className="rounded border border-line bg-bg-2 px-2 py-1 text-[11px] font-medium text-fg-2">
-          Currency: {currency}
+      <select
+        value={selected}
+        onChange={(e) => onCurrency(e.target.value)}
+        className="h-8 rounded border border-line bg-bg-2 px-2.5 text-xs text-fg hover:border-cyan focus:border-cyan focus:outline-none"
+        aria-label="Display currency"
+      >
+        {currencies.map((ccy) => (
+          <option key={ccy} value={ccy}>
+            {rep && ccy === rep ? `${ccy} (Reported)` : ccy}
+          </option>
+        ))}
+      </select>
+
+      {rep && selected !== rep && (
+        <span className={cn('text-[11px]', fxError ? 'text-down' : 'text-muted')}>
+          {fxLoading
+            ? `Fetching ${rep}/${selected}…`
+            : fxError
+              ? `${rep}/${selected} unavailable`
+              : fxRate
+                ? `1 ${rep} = ${fxRate.toFixed(4)} ${selected}`
+                : null}
         </span>
       )}
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import BalanceSheet from '@/components/financials/BalanceSheet'
 import CashFlowStatement from '@/components/financials/CashFlowStatement'
@@ -9,9 +9,15 @@ import FinancialRatios from '@/components/financials/FinancialRatios'
 import IncomeStatement from '@/components/financials/IncomeStatement'
 import { Button, Card, DataBadge, Skeleton, Tabs } from '@/components/ui/primitives'
 import {
+  convertBalancePeriods,
+  convertCashFlowPeriods,
+  convertIncomePeriods,
+  convertRatioPeriods,
+  convertSummaryCurrency,
   useFinancialRatios,
   useFinancialStatement,
   useFinancialSummary,
+  useFxRate,
   type BalanceSheetPeriod,
   type CashFlowPeriod,
   type IncomeStatementPeriod,
@@ -30,6 +36,7 @@ export default function FinancialStatements() {
   const [tab, setTab] = useState<FinTab>('Overview')
   const [period, setPeriod] = useState<PeriodType>('annual')
   const [unit, setUnit] = useState<UnitScale>('millions')
+  const [selectedCurrency, setSelectedCurrency] = useState<string | null>(null)
 
   const summaryQ = useFinancialSummary(symbol, period)
   const incomeQ = useFinancialStatement<IncomeStatementPeriod>(symbol, 'income', period, tab === 'Income Statement')
@@ -41,6 +48,7 @@ export default function FinancialStatements() {
     const clean = next.trim().toUpperCase()
     if (!clean) return
     setSymbol(clean)
+    setSelectedCurrency(null)
     setSearchParams({ symbol: clean })
   }
 
@@ -53,7 +61,35 @@ export default function FinancialStatements() {
   }
 
   const profile = summaryQ.data?.profile
-  const currency = profile?.currency ?? summaryQ.data?.income[0]?.currency ?? null
+  const reportedCurrency = (profile?.currency ?? summaryQ.data?.income[0]?.currency ?? null)?.toUpperCase() ?? null
+  const displayCurrency = selectedCurrency ?? reportedCurrency ?? 'USD'
+  const fxQ = useFxRate(reportedCurrency, displayCurrency)
+  const activeFxRate =
+    reportedCurrency && displayCurrency !== reportedCurrency && fxQ.data?.rate ? fxQ.data.rate : 1
+  const effectiveCurrency =
+    activeFxRate !== 1 ? displayCurrency : (reportedCurrency ?? displayCurrency)
+
+  const convertedSummary = useMemo(
+    () => (summaryQ.data ? convertSummaryCurrency(summaryQ.data, activeFxRate, effectiveCurrency) : undefined),
+    [summaryQ.data, activeFxRate, effectiveCurrency],
+  )
+  const convertedIncome = useMemo(
+    () => (incomeQ.data ? convertIncomePeriods(incomeQ.data.periods, activeFxRate, effectiveCurrency) : undefined),
+    [incomeQ.data, activeFxRate, effectiveCurrency],
+  )
+  const convertedBalance = useMemo(
+    () => (balanceQ.data ? convertBalancePeriods(balanceQ.data.periods, activeFxRate, effectiveCurrency) : undefined),
+    [balanceQ.data, activeFxRate, effectiveCurrency],
+  )
+  const convertedCashflow = useMemo(
+    () => (cashflowQ.data ? convertCashFlowPeriods(cashflowQ.data.periods, activeFxRate, effectiveCurrency) : undefined),
+    [cashflowQ.data, activeFxRate, effectiveCurrency],
+  )
+  const convertedRatios = useMemo(
+    () => (ratiosQ.data ? convertRatioPeriods(ratiosQ.data.periods, activeFxRate, effectiveCurrency) : undefined),
+    [ratiosQ.data, activeFxRate, effectiveCurrency],
+  )
+
   const fetchedAt = summaryQ.data?.fetchedAt
   const asOfStr = fetchedAt ? new Date(fetchedAt * 1000).toLocaleString() : undefined
 
@@ -98,7 +134,12 @@ export default function FinancialStatements() {
             onPeriod={setPeriod}
             unit={unit}
             onUnit={setUnit}
-            currency={currency}
+            reportedCurrency={reportedCurrency}
+            displayCurrency={displayCurrency}
+            onCurrency={setSelectedCurrency}
+            fxRate={fxQ.data?.rate}
+            fxLoading={fxQ.isLoading}
+            fxError={Boolean(fxQ.error)}
             onRefresh={refreshActive}
             isFetching={activeFetching}
           />
@@ -106,7 +147,7 @@ export default function FinancialStatements() {
         </div>
       </div>
 
-      <FinancialHeader symbol={symbol} profile={profile} onSelectSymbol={selectCompany} />
+      <FinancialHeader symbol={symbol} profile={convertedSummary?.profile ?? profile} onSelectSymbol={selectCompany} />
 
       <Tabs tabs={FIN_TABS} value={tab} onChange={setTab} />
 
@@ -125,40 +166,40 @@ export default function FinancialStatements() {
         </Card>
       ) : (
         <>
-          {tab === 'Overview' && summaryQ.data && (
-            <FinancialOverview summary={summaryQ.data} unit={unit} onNavigateTab={setTab} />
+          {tab === 'Overview' && convertedSummary && (
+            <FinancialOverview summary={convertedSummary} unit={unit} onNavigateTab={setTab} />
           )}
-          {tab === 'Income Statement' && incomeQ.data && (
+          {tab === 'Income Statement' && incomeQ.data && convertedIncome && (
             <IncomeStatement
-              periods={incomeQ.data.periods}
+              periods={convertedIncome}
               unit={unit}
-              currency={incomeQ.data.currency ?? currency}
+              currency={effectiveCurrency}
               source={incomeQ.data.source}
               fetchedAt={incomeQ.data.fetchedAt}
             />
           )}
-          {tab === 'Balance Sheet' && balanceQ.data && (
+          {tab === 'Balance Sheet' && balanceQ.data && convertedBalance && (
             <BalanceSheet
-              periods={balanceQ.data.periods}
+              periods={convertedBalance}
               unit={unit}
-              currency={balanceQ.data.currency ?? currency}
+              currency={effectiveCurrency}
               source={balanceQ.data.source}
               fetchedAt={balanceQ.data.fetchedAt}
             />
           )}
-          {tab === 'Cash Flow' && cashflowQ.data && (
+          {tab === 'Cash Flow' && cashflowQ.data && convertedCashflow && (
             <CashFlowStatement
-              periods={cashflowQ.data.periods}
+              periods={convertedCashflow}
               unit={unit}
-              currency={cashflowQ.data.currency ?? currency}
+              currency={effectiveCurrency}
               source={cashflowQ.data.source}
               fetchedAt={cashflowQ.data.fetchedAt}
             />
           )}
-          {tab === 'Financial Ratios' && ratiosQ.data && (
+          {tab === 'Financial Ratios' && ratiosQ.data && convertedRatios && (
             <FinancialRatios
-              periods={ratiosQ.data.periods}
-              currency={ratiosQ.data.currency ?? currency}
+              periods={convertedRatios}
+              currency={effectiveCurrency}
               fetchedAt={ratiosQ.data.fetchedAt}
             />
           )}
