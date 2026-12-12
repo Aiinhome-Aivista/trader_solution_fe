@@ -15,7 +15,6 @@ import {
 import ChartTickerSearch from '@/components/charts/ChartTickerSearch'
 import CorporateActions from '@/components/news/CorporateActions'
 import DividendsCalendar from '@/components/news/DividendsCalendar'
-import EarningsCalendar from '@/components/news/EarningsCalendar'
 import EconomicCalendar from '@/components/news/EconomicCalendar'
 import IpoCalendar from '@/components/news/IpoCalendar'
 import NewsPreviewPopover from '@/components/news/NewsPreviewPopover'
@@ -29,7 +28,6 @@ const TABS = [
   'Market News',
   'Company News',
   'Economic Calendar',
-  'Earnings',
   'Dividends',
   'IPOs',
   'Corporate Actions',
@@ -144,15 +142,13 @@ export default function News() {
       ? 'Company News'
       : params.get('tab') === 'economic'
         ? 'Economic Calendar'
-        : params.get('tab') === 'earnings'
-          ? 'Earnings'
-          : params.get('tab') === 'dividends'
-            ? 'Dividends'
-            : params.get('tab') === 'ipos'
-              ? 'IPOs'
-              : params.get('tab') === 'actions'
-                ? 'Corporate Actions'
-                : 'Market News'
+        : params.get('tab') === 'dividends'
+          ? 'Dividends'
+          : params.get('tab') === 'ipos'
+            ? 'IPOs'
+            : params.get('tab') === 'actions'
+              ? 'Corporate Actions'
+              : 'Market News'
   const [tab, setTab] = useState<NewsTab>(initialTab)
 
   // Market News state
@@ -202,7 +198,6 @@ export default function News() {
     setTab(next)
     if (next === 'Company News') setParams({ tab: 'company', symbol: companySym })
     else if (next === 'Economic Calendar') setParams({ tab: 'economic' })
-    else if (next === 'Earnings') setParams({ tab: 'earnings' })
     else if (next === 'Dividends') setParams({ tab: 'dividends' })
     else if (next === 'IPOs') setParams({ tab: 'ipos' })
     else if (next === 'Corporate Actions') setParams({ tab: 'actions' })
@@ -455,8 +450,6 @@ export default function News() {
       )}
 
       {tab === 'Economic Calendar' && <EconomicCalendar />}
-
-      {tab === 'Earnings' && <EarningsCalendar />}
 
       {tab === 'Dividends' && <DividendsCalendar />}
 
