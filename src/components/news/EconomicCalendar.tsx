@@ -52,8 +52,8 @@ export default function EconomicCalendar() {
 
   const [view, setView] = useState<'list' | 'calendar'>('list')
   const [tz, setTz] = useState(browserTz)
-  const [fromDate, setFromDate] = useState(() => isoDate(new Date()))
-  const [toDate, setToDate] = useState(() => isoDate(addDays(new Date(), 14)))
+  const [fromDate, setFromDate] = useState(() => isoDate(addDays(new Date(), -3)))
+  const [toDate, setToDate] = useState(() => isoDate(addDays(new Date(), 11)))
   const [quickRange, setQuickRange] = useState<string>('')
   const [searchText, setSearchText] = useState('')
   const [debouncedQ, setDebouncedQ] = useState('')
@@ -138,8 +138,8 @@ export default function EconomicCalendar() {
     setImpact('')
     setQuickRange('')
     setSelectedDay('')
-    setFromDate(isoDate(new Date()))
-    setToDate(isoDate(addDays(new Date(), 14)))
+    setFromDate(isoDate(addDays(new Date(), -3)))
+    setToDate(isoDate(addDays(new Date(), 11)))
     setPage(1)
   }
 
