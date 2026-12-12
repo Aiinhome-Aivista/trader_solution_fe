@@ -265,10 +265,14 @@ export default function DividendsCalendar() {
                   const isWatched = watch.includes(d.symbol)
                   return (
                   <tr key={`${d.symbol}-${d.exDividendDate}`} className={cn('border-b border-line/50 transition-colors hover:bg-cyan/5', isWatched && 'bg-warn/[0.04]')}>
-                    <td className="px-3 py-1.5 whitespace-nowrap">
-                      <Link to={`/quote/${encodeURIComponent(d.symbol)}`} className="inline-flex items-center gap-1.5 font-medium text-fg hover:text-cyan">
-                        {isWatched && <Star size={11} className="fill-warn text-warn shrink-0" />}
-                        {d.companyName}
+                    <td className="px-3 py-1.5 min-w-[220px] max-w-[300px]">
+                      <Link
+                        to={`/quote/${encodeURIComponent(d.symbol)}`}
+                        title={d.companyName}
+                        className="inline-flex items-start gap-1.5 font-medium text-fg hover:text-cyan"
+                      >
+                        {isWatched && <Star size={11} className="mt-0.5 fill-warn text-warn shrink-0" />}
+                        <span className="line-clamp-2 leading-snug">{d.companyName}</span>
                       </Link>
                     </td>
                     <td className="px-3 py-1.5 whitespace-nowrap">
