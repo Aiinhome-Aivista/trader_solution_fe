@@ -20,8 +20,8 @@ describe('eventsFormat', () => {
     expect(flagEmoji(null)).toBe('')
   })
 
-  it('exposes the five IPO sections the UI requires', () => {
-    expect(IPO_SECTIONS.map(([v]) => v).filter(Boolean)).toEqual(['Upcoming', 'Open', 'Closing Soon', 'Recently Listed', 'Historical'])
+  it('exposes the IPO sections the UI requires (status tabs plus SEC filings)', () => {
+    expect(IPO_SECTIONS.map(([v]) => v).filter(Boolean)).toEqual(['Upcoming', 'Open', 'Closing Soon', 'Closed', 'Listed', 'Recently Listed', 'Historical', 'Filed'])
   })
 
   it('assigns status and impact styling', () => {

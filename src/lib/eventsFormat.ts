@@ -41,7 +41,11 @@ export function ipoStatusTone(status: string | null): 'up' | 'down' | 'info' | '
       return 'warn'
     case 'Upcoming':
     case 'Pricing':
+    case 'Filed':
+    case 'Registration pending':
       return 'info'
+    case 'Pricing announced':
+      return 'warn'
     case 'Withdrawn':
       return 'down'
     default:
@@ -55,8 +59,11 @@ export const IPO_SECTIONS = [
   ['Upcoming', 'Upcoming'],
   ['Open', 'Open'],
   ['Closing Soon', 'Closing Soon'],
+  ['Closed', 'Closed'],
+  ['Listed', 'Listed'],
   ['Recently Listed', 'Recently Listed'],
   ['Historical', 'Historical'],
+  ['Filed', 'Filed (SEC)'],
 ] as const
 
 export const ECONOMIC_IMPACTS = ['High', 'Medium', 'Low'] as const

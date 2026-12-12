@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ArrowDown, ArrowUp, CandlestickChart, ChevronLeft, ChevronRight, Coins, FileSpreadsheet, RefreshCw, RotateCcw, Search, Star } from 'lucide-react'
 import { Button, Card, CardHeader, DataBadge, EmptyState, Input, Skeleton } from '@/components/ui/primitives'
-import { useDividendEvents, type DividendEventItem } from '@/lib/events'
+import { useDividendEvents, type DividendBucket, type DividendEventItem } from '@/lib/events'
+import DataFreshness from './DataFreshness'
+import SourceLink from './SourceLink'
 import { cn, fmtPrice } from '@/lib/utils'
 import { useAppSelector } from '@/store'
 
@@ -21,17 +23,20 @@ export default function DividendsCalendar() {
   const watch = useAppSelector((s) => s.ui.watchlist)
   const [watchlistOnly, setWatchlistOnly] = useState(false)
 
-  const [bucket, setBucket] = useState<'all' | 'upcoming' | 'today' | 'recent'>('all')
+  const [bucket, setBucket] = useState<DividendBucket>('all')
   const [searchText, setSearchText] = useState('')
   const [debouncedQ, setDebouncedQ] = useState('')
   const [country, setCountry] = useState('')
   const [exchange, setExchange] = useState('')
   const [sector, setSector] = useState('')
+  const [dividendType, setDividendType] = useState('')
+  const [exDate, setExDate] = useState('')
+  const [paymentDate, setPaymentDate] = useState('')
   const [fromDate, setFromDate] = useState('')
   const [toDate, setToDate] = useState('')
   const [minYield, setMinYield] = useState('')
   const [maxYield, setMaxYield] = useState('')
-  const [sortBy, setSortBy] = useState<'exDividendDate' | 'dividendYield' | 'dividendAmount' | 'companyName'>('exDividendDate')
+  const [sortBy, setSortBy] = useState<'exDividendDate' | 'paymentDate' | 'dividendYield' | 'dividendAmount' | 'companyName'>('exDividendDate')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(25)
@@ -49,6 +54,9 @@ export default function DividendsCalendar() {
     country: country || undefined,
     exchange: exchange || undefined,
     sector: sector || undefined,
+    dividend_type: dividendType || undefined,
+    ex_date: exDate || undefined,
+    payment_date: paymentDate || undefined,
     from_date: fromDate || undefined,
     to_date: toDate || undefined,
     min_yield: minYield ? Number(minYield) : undefined,
@@ -106,14 +114,19 @@ export default function DividendsCalendar() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dividend sections">
             {([
-              ['all', 'All Dividends'],
-              ['upcoming', 'Upcoming Dividends'],
-              ['today', "Today's Ex-Dividends"],
-              ['recent', 'Recent Announcements'],
+              ['all', 'All'],
+              ['upcoming', 'Upcoming'],
+              ['today', 'Ex-Dividend Today'],
+              ['week', 'Ex-Dividend This Week'],
+              ['announced', 'Recently Announced'],
+              ['payments', 'Upcoming Payments'],
+              ['recent', 'Recently Went Ex'],
+              ['historical', 'Historical'],
             ] as const).map(([id, label]) => (
               <button
                 key={id}
                 type="button"
+                aria-pressed={bucket === id}
                 onClick={() => { setBucket(id); setPage(1) }}
                 className={cn(
                   'rounded border px-2.5 py-1 text-xs transition-colors',
@@ -162,6 +175,14 @@ export default function DividendsCalendar() {
             {(query.data?.sectors ?? []).map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
 
+          <select value={dividendType} onChange={(e) => { setDividendType(e.target.value); setPage(1) }} className={selectCls} aria-label="Dividend type filter">
+            <option value="">All Types</option>
+            {(query.data?.dividendTypes ?? []).map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+
+          <Input type="date" value={exDate} onChange={(e) => { setExDate(e.target.value); setPage(1) }} className="w-36 text-xs" aria-label="Ex-dividend date" title="Exact ex-dividend date" />
+          <Input type="date" value={paymentDate} onChange={(e) => { setPaymentDate(e.target.value); setPage(1) }} className="w-36 text-xs" aria-label="Payment date" title="Exact payment date" />
+
           <Input type="number" step="0.25" min="0" value={minYield} onChange={(e) => { setMinYield(e.target.value); setPage(1) }} placeholder="Min Yield %" className="w-28 text-xs" aria-label="Minimum yield percent" />
           <Input type="number" step="0.25" min="0" value={maxYield} onChange={(e) => { setMaxYield(e.target.value); setPage(1) }} placeholder="Max Yield %" className="w-28 text-xs" aria-label="Maximum yield percent" />
 
@@ -191,7 +212,7 @@ export default function DividendsCalendar() {
           right={
             <div className="flex items-center gap-2">
               {asOfStr && <span className="hidden text-[11px] text-muted sm:inline">Updated {asOfStr}</span>}
-              <DataBadge kind={query.data?.dataKind ?? 'delayed'} source={query.data?.source ?? 'Yahoo Finance'} asOf={asOfStr} />
+              <DataBadge kind={query.data?.dataKind ?? 'delayed'} source={query.data?.source ?? 'none'} asOf={asOfStr} />
             </div>
           }
         />
@@ -209,7 +230,7 @@ export default function DividendsCalendar() {
           <EmptyState
             icon={<Coins size={24} />}
             title="No dividend events match your filters"
-            hint="Try clearing date, yield, country, or exchange filters."
+            hint="Try clearing filters. Global dividend coverage depends on licensed providers; open Provider status below to see which markets have data."
           />
         ) : (
           <div className="overflow-x-auto">
@@ -233,6 +254,8 @@ export default function DividendsCalendar() {
                   <th className="px-3 py-1.5 text-left">Record</th>
                   <th className="px-3 py-1.5 text-left">Payment</th>
                   <th className="px-3 py-1.5 text-left">Declared</th>
+                  <th className="px-3 py-1.5 text-left">Type</th>
+                  <th className="px-3 py-1.5 text-left">Exchange</th>
                   <th className="px-3 py-1.5 text-left">Frequency</th>
                   <th className="px-3 py-1.5 text-right">Links</th>
                 </tr>
@@ -260,6 +283,10 @@ export default function DividendsCalendar() {
                     <td className="num px-3 py-1.5 whitespace-nowrap text-muted">{d.recordDate ?? '—'}</td>
                     <td className="num px-3 py-1.5 whitespace-nowrap text-muted">{d.paymentDate ?? '—'}</td>
                     <td className="num px-3 py-1.5 whitespace-nowrap text-muted">{d.declarationDate ?? '—'}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap text-muted">{d.dividendType ?? '—'}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap text-muted">
+                      {d.exchange ?? '—'}{d.country && <span className="ml-1 text-[10px]">({d.country})</span>}
+                    </td>
                     <td className="px-3 py-1.5 whitespace-nowrap text-muted">{d.frequency ?? '—'}</td>
                     <td className="px-3 py-1.5 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
@@ -272,6 +299,7 @@ export default function DividendsCalendar() {
                         <Link to={`/financials?symbol=${encodeURIComponent(d.symbol)}`} title="Financial Statements" className="rounded p-1 text-muted hover:bg-bg-2 hover:text-cyan">
                           <FileSpreadsheet size={13} />
                         </Link>
+                        <SourceLink url={d.sourceUrl} label="Announcement" />
                       </div>
                     </td>
                   </tr>
@@ -282,6 +310,7 @@ export default function DividendsCalendar() {
           </div>
         )}
 
+        <DataFreshness data={query.data} category="dividend" />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 text-xs text-muted">
           <span>Showing {total === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total}</span>
           <div className="flex items-center gap-2">

@@ -5,6 +5,7 @@ import { ECONOMIC_CATEGORIES, useEconomicEvents, type EconomicEventItem } from '
 import { flagEmoji } from '@/lib/eventsFormat'
 import { cn } from '@/lib/utils'
 import DataFreshness from './DataFreshness'
+import SourceLink from './SourceLink'
 
 const COMMON_TIMEZONES = [
   'UTC',
@@ -376,7 +377,7 @@ export default function EconomicCalendar() {
                         className="flex w-full items-center justify-between gap-3 rounded border border-line bg-bg-2 px-3 py-2 text-left text-xs hover:border-cyan"
                       >
                         <div className="flex items-center gap-2.5">
-                          <span className="num text-muted">{ev.eventTime}</span>
+                          <span className="num text-muted">{ev.allDay ? 'All day' : ev.eventTime}</span>
                           {impactBadge(ev.impact)}
                           <span className="font-semibold text-fg">{ev.eventName}</span>
                           <span className="text-muted">({ev.country}{ev.currency ? ` · ${ev.currency}` : ''})</span>
@@ -428,7 +429,7 @@ export default function EconomicCalendar() {
                             ev.impact === 'High' && 'bg-down/[0.03]',
                           )}
                         >
-                          <td className="num px-3 py-1.5 whitespace-nowrap text-muted">{ev.eventTime}</td>
+                          <td className="num px-3 py-1.5 whitespace-nowrap text-muted">{ev.allDay ? 'All day' : ev.eventTime}</td>
                           <td className="px-3 py-1.5 whitespace-nowrap text-fg-2">
                             <span aria-hidden="true" className="mr-1">{flagEmoji(ev.country)}</span>
                             {ev.country}{ev.currency ? <span className="ml-1 rounded border border-line px-1 text-[10px] text-muted">{ev.currency}</span> : null}
@@ -507,7 +508,7 @@ export default function EconomicCalendar() {
               </div>
               <div>
                 <dt className="text-muted">Scheduled ({selectedEvent.timezone})</dt>
-                <dd className="num font-medium">{selectedEvent.eventDate} {selectedEvent.eventTime}</dd>
+                <dd className="num font-medium">{selectedEvent.eventDate} {selectedEvent.allDay ? '(all day — time not published)' : selectedEvent.eventTime}</dd>
               </div>
               <div>
                 <dt className="text-muted">Original Timezone</dt>
@@ -527,7 +528,10 @@ export default function EconomicCalendar() {
               </div>
               <div>
                 <dt className="text-muted">Source</dt>
-                <dd className="font-medium">{selectedEvent.source}</dd>
+                <dd className="font-medium">
+                  {selectedEvent.source}
+                  <SourceLink url={selectedEvent.sourceUrl} label="Release page" />
+                </dd>
               </div>
             </dl>
           </Card>

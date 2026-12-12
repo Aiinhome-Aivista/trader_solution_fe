@@ -40,11 +40,15 @@ export interface EconomicEventItem {
   timezone: string
   originalTimezone: string
   timestamp: number
+  /** Source publishes the date only (e.g. central-bank meeting calendars); eventTime is empty. */
+  allDay: boolean
   previousValue: string | null
   forecastValue: string | null
   actualValue: string | null
   unit: string | null
   description: string | null
+  /** Page on the publisher's site the record came from. */
+  sourceUrl?: string | null
   source: string
   fetchedAt: number
 }
@@ -166,13 +170,18 @@ export interface DividendEventItem {
   paymentDate: string | null
   declarationDate: string | null
   frequency: string | null
+  /** Original payment currency; never converted. */
   currency: string | null
+  dividendType: string | null
+  sourceUrl?: string | null
   status: 'upcoming' | 'today' | 'recent'
   source: string
   fetchedAt: number
 }
 
-export interface PaginatedDividendsResponse {
+export type DividendBucket = 'all' | 'upcoming' | 'today' | 'week' | 'recent' | 'announced' | 'payments' | 'historical'
+
+export interface PaginatedDividendsResponse extends Freshness {
   items: DividendEventItem[]
   total: number
   page: number
@@ -180,6 +189,7 @@ export interface PaginatedDividendsResponse {
   countries: string[]
   exchanges: string[]
   sectors: string[]
+  dividendTypes: string[]
   dataKind: DataKind
   source: string
   asOf: number
@@ -191,12 +201,15 @@ export const useDividendEvents = (params: {
   country?: string
   exchange?: string
   sector?: string
+  dividend_type?: string
+  ex_date?: string
+  payment_date?: string
   from_date?: string
   to_date?: string
   min_yield?: number
   max_yield?: number
-  bucket?: 'all' | 'upcoming' | 'today' | 'recent'
-  sort_by?: 'exDividendDate' | 'dividendYield' | 'dividendAmount' | 'companyName'
+  bucket?: DividendBucket
+  sort_by?: 'exDividendDate' | 'paymentDate' | 'declarationDate' | 'dividendYield' | 'dividendAmount' | 'companyName' | 'symbol' | 'country'
   sort_dir?: 'asc' | 'desc'
   page?: number
   page_size?: number
@@ -236,6 +249,14 @@ export interface IpoEventItem {
   gmpDisputed: boolean | null
   gmpClassification: 'unofficial' | null
   board: string | null
+  /** Original filing / announcement. */
+  sourceUrl?: string | null
+  /** `regulatory_filing_detected` = discovered in a regulator filing (NOT a confirmed IPO). */
+  recordType?: 'confirmed_ipo' | 'regulatory_filing_detected' | null
+  pipelineStage?: string | null
+  filingForm?: string | null
+  filingDate?: string | null
+  registrantId?: string | null
   sources: string[]
   source: string
   fetchedAt: number
@@ -259,11 +280,12 @@ export interface PaginatedIposResponse extends Freshness {
 export const useIpoEvents = (params: {
   q?: string
   symbol?: string
-  sort_by?: 'expectedDate' | 'companyName' | 'status'
+  sort_by?: 'expectedDate' | 'companyName' | 'status' | 'filingDate'
   sort_order?: 'asc' | 'desc'
   country?: string
   exchange?: string
   status?: string
+  record_type?: 'confirmed_ipo' | 'regulatory_filing_detected'
   industry?: string
   from_date?: string
   to_date?: string
@@ -326,9 +348,66 @@ export const useCorporateActions = (params: {
     refetchInterval: 300_000,
   })
 
+export type EventCategory = 'economic' | 'dividend' | 'ipo'
+
+export interface CoverageCountry {
+  countryCode: string
+  country: string
+  /** covered = records and fresh; stale = records but none current; supported_no_data = an enabled provider claims it, nothing stored; no_provider = no enabled provider. */
+  status: 'covered' | 'stale' | 'supported_no_data' | 'no_provider'
+  supportedBy: string[]
+  returnedRecords: boolean
+  fresh: boolean
+  latestRecordDate: string | null
+  records: number
+  providers: string[]
+  exchanges: string[]
+}
+
+export interface LicensingItem {
+  provider: string
+  classification: string
+  enabled: boolean
+  licence: string
+  attributionRequired: boolean
+  commercialUse: string
+  redistribution: string
+  authRequirement: string
+  rateLimit: string
+  sourceFormat: string
+  disabledReason: string | null
+}
+
+export interface CoverageCategory {
+  enabledProviders: string[]
+  providerCount: number
+  registeredProviders: number
+  targetCountries: number
+  supportedCountries: number
+  coveredCountries: number
+  freshCountries: number
+  coveragePct: number
+  freshPct: number
+  lastRefresh: number | null
+  missingCountries: string[]
+  licensing: LicensingItem[]
+  otherCountries: string[]
+  targetExchanges: string[]
+  coveredExchanges: string[]
+  countries: CoverageCountry[]
+}
+
+export const useCoverage = (enabled = true) =>
+  useQuery({
+    enabled,
+    queryKey: ['event-coverage'],
+    queryFn: () => api.request<{ generatedAt: number; categories: Record<EventCategory, CoverageCategory> }>('/events/coverage'),
+    staleTime: 300_000,
+  })
+
 export interface ProviderStatusItem {
   provider: string
-  category: 'economic' | 'earnings' | 'ipo'
+  category: 'economic' | 'dividend' | 'ipo'
   classification: string
   enabled: boolean
   availability: 'available' | 'degraded' | 'unavailable' | 'disabled' | 'unknown'
@@ -339,6 +418,17 @@ export interface ProviderStatusItem {
   coverage: string
   note: string
   refreshMinutes: number
+  countries: string[]
+  exchanges: string[]
+  sourceFormat: string
+  authRequirement: string
+  licence: string
+  attributionRequired: boolean
+  commercialUse: string
+  redistribution: string
+  rateLimit: string
+  homepage: string
+  disabledReason: string | null
 }
 
 export const useProviderStatus = (enabled = true) =>

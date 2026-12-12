@@ -6,6 +6,7 @@ import { useIpoEvents, type IpoEventItem } from '@/lib/events'
 import { fmtDate, fmtInrCr, fmtNum, fmtSubscription, IPO_SECTIONS, ipoStatusTone } from '@/lib/eventsFormat'
 import { cn } from '@/lib/utils'
 import DataFreshness from './DataFreshness'
+import SourceLink from './SourceLink'
 
 export default function IpoCalendar() {
   const location = useLocation()
@@ -227,9 +228,16 @@ export default function IpoCalendar() {
                     </td>
                     <td className="px-3 py-1.5 whitespace-nowrap">
                       {ipo.status ? <Badge tone={ipoStatusTone(ipo.status)}>{ipo.status}</Badge> : <span className="text-muted">—</span>}
+                      {ipo.recordType === 'regulatory_filing_detected' && (
+                        <Badge tone="warn" className="ml-1" title="Detected in a regulatory filing — not a confirmed IPO or listing date">
+                          Filing detected{ipo.filingForm ? ` · ${ipo.filingForm}` : ''}
+                        </Badge>
+                      )}
                     </td>
                     <td className="px-3 py-1.5 text-right whitespace-nowrap">
-                      {ipo.symbol ? (
+                      {!ipo.symbol && !ipo.sourceUrl && <span className="text-muted">—</span>}
+                      {!ipo.symbol && ipo.sourceUrl && <SourceLink url={ipo.sourceUrl} label={ipo.filingForm ? `${ipo.filingForm} filing` : 'Announcement'} />}
+                      {ipo.symbol && (
                         <div className="inline-flex items-center gap-1">
                           <Link to={`/charts?symbol=${encodeURIComponent(ipo.symbol)}`} state={{ from }} title="Open Chart" className="rounded p-1 text-muted hover:bg-bg-2 hover:text-cyan">
                             <CandlestickChart size={13} />
@@ -240,9 +248,8 @@ export default function IpoCalendar() {
                           <Link to={`/financials?symbol=${encodeURIComponent(ipo.symbol)}`} title="Financial Statements" className="rounded p-1 text-muted hover:bg-bg-2 hover:text-cyan">
                             <FileSpreadsheet size={13} />
                           </Link>
+                          <SourceLink url={ipo.sourceUrl} label="Announcement" />
                         </div>
-                      ) : (
-                        <span className="text-muted">—</span>
                       )}
                     </td>
                   </tr>
@@ -252,7 +259,7 @@ export default function IpoCalendar() {
           </div>
         )}
 
-        <DataFreshness data={query.data} category="ipo" note="GMP (grey-market premium) is unofficial and unverified. It is not published by any exchange or regulator and is not investment advice." />
+        <DataFreshness data={query.data} category="ipo" note={'Rows tagged "Filing detected" come from regulator filings (SEC EDGAR): a filing is not a confirmed IPO and carries no listing date. GMP (grey-market premium) is unofficial and unverified. It is not published by any exchange or regulator and is not investment advice.'} />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 text-xs text-muted">
           <span>Showing {total === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total}</span>
           <div className="flex items-center gap-2">

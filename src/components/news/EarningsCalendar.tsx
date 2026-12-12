@@ -344,7 +344,7 @@ export default function EarningsCalendar() {
           </div>
         )}
 
-        <DataFreshness data={query.data} category="earnings" />
+        <DataFreshness data={query.data} />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 text-xs text-muted">
           <span>Showing {total === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total}</span>
           <div className="flex items-center gap-2">
