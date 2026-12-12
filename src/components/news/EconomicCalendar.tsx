@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, ChevronLeft, ChevronRight, Globe, List, RefreshCw, RotateCcw, Search, X } from 'lucide-react'
 import { Badge, Button, Card, CardHeader, DataBadge, EmptyState, Input, Skeleton } from '@/components/ui/primitives'
 import { ECONOMIC_CATEGORIES, useEconomicEvents, type EconomicEventItem } from '@/lib/events'
+import { flagEmoji } from '@/lib/eventsFormat'
 import { cn } from '@/lib/utils'
+import DataFreshness from './DataFreshness'
 
 const COMMON_TIMEZONES = [
   'UTC',
@@ -56,6 +58,7 @@ export default function EconomicCalendar() {
   const [debouncedQ, setDebouncedQ] = useState('')
   const [country, setCountry] = useState('')
   const [region, setRegion] = useState('')
+  const [currency, setCurrency] = useState('')
   const [category, setCategory] = useState('')
   const [impact, setImpact] = useState('')
   const [page, setPage] = useState(1)
@@ -81,6 +84,7 @@ export default function EconomicCalendar() {
   const query = useEconomicEvents({
     q: debouncedQ || undefined,
     country: country || undefined,
+    currency: currency || undefined,
     region: region || undefined,
     category: category || undefined,
     impact: impact || undefined,
@@ -245,6 +249,11 @@ export default function EconomicCalendar() {
             {(query.data?.countries ?? []).map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
 
+          <select value={currency} onChange={(e) => { setCurrency(e.target.value); setPage(1) }} className={selectCls} aria-label="Currency filter">
+            <option value="">All Currencies</option>
+            {(query.data?.currencies ?? []).map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+
           <select value={region} onChange={(e) => { setRegion(e.target.value); setPage(1) }} className={selectCls} aria-label="Region filter">
             <option value="">All Regions</option>
             {(query.data?.regions ?? []).map((r) => <option key={r} value={r}>{r}</option>)}
@@ -282,7 +291,7 @@ export default function EconomicCalendar() {
           right={
             <div className="flex items-center gap-2">
               {asOfStr && <span className="hidden text-[11px] text-muted sm:inline">Updated {asOfStr}</span>}
-              <DataBadge kind={query.data?.dataKind ?? 'delayed'} source={query.data?.source ?? 'FMP / Finnhub'} asOf={asOfStr} />
+              <DataBadge kind={query.data?.dataKind ?? 'delayed'} source={query.data?.source ?? 'ShowMyTrades'} asOf={asOfStr} />
             </div>
           }
         />
@@ -299,8 +308,8 @@ export default function EconomicCalendar() {
         ) : !query.data?.providerConfigured ? (
           <EmptyState
             icon={<CalendarDays size={24} />}
-            title="No licensed economic calendar provider configured"
-            hint="Set FMP_API_KEY (Financial Modeling Prep) or a licensed FINNHUB_API_KEY in trader_solution_be/.env to stream live economic releases."
+            title="Economic calendar data is unavailable"
+            hint="No economic calendar provider is enabled or reachable and nothing has been stored yet. No placeholder events are shown."
           />
         ) : view === 'calendar' ? (
           <div className="space-y-3 p-3">
@@ -421,7 +430,8 @@ export default function EconomicCalendar() {
                         >
                           <td className="num px-3 py-1.5 whitespace-nowrap text-muted">{ev.eventTime}</td>
                           <td className="px-3 py-1.5 whitespace-nowrap text-fg-2">
-                            {ev.country}{ev.currency ? <span className="ml-1 text-[10px] text-muted">({ev.currency})</span> : null}
+                            <span aria-hidden="true" className="mr-1">{flagEmoji(ev.country)}</span>
+                            {ev.country}{ev.currency ? <span className="ml-1 rounded border border-line px-1 text-[10px] text-muted">{ev.currency}</span> : null}
                           </td>
                           <td className="px-3 py-1.5">{impactBadge(ev.impact)}</td>
                           <td className="px-3 py-1.5 font-medium text-fg">{ev.eventName}</td>
@@ -439,6 +449,7 @@ export default function EconomicCalendar() {
           </div>
         )}
 
+        <DataFreshness data={query.data} category="economic" />
         {view === 'list' && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 text-xs text-muted">
             <span>Showing {total === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total}</span>

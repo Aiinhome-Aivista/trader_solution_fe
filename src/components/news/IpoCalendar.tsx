@@ -3,21 +3,15 @@ import { Link, useLocation } from 'react-router-dom'
 import { Calendar, CandlestickChart, ChevronLeft, ChevronRight, FileSpreadsheet, RefreshCw, RotateCcw, Search } from 'lucide-react'
 import { Badge, Button, Card, CardHeader, DataBadge, EmptyState, Input, Skeleton } from '@/components/ui/primitives'
 import { useIpoEvents, type IpoEventItem } from '@/lib/events'
-import { cn, fmtCompact, fmtPrice } from '@/lib/utils'
-
-function statusTone(status: string | null) {
-  if (status === 'Recently Listed' || status === 'Pricing') return 'up'
-  if (status === 'Upcoming') return 'info'
-  if (status === 'Postponed') return 'warn'
-  if (status === 'Withdrawn') return 'down'
-  return 'neutral'
-}
+import { fmtDate, fmtInrCr, fmtNum, fmtSubscription, IPO_SECTIONS, ipoStatusTone } from '@/lib/eventsFormat'
+import { cn } from '@/lib/utils'
+import DataFreshness from './DataFreshness'
 
 export default function IpoCalendar() {
   const location = useLocation()
   const from = `${location.pathname}${location.search}`
 
-  const [section, setSection] = useState<'all' | 'Upcoming' | 'Recently Listed'>('all')
+  const [section, setSection] = useState<string>('')
   const [searchText, setSearchText] = useState('')
   const [debouncedQ, setDebouncedQ] = useState('')
   const [country, setCountry] = useState('')
@@ -37,7 +31,7 @@ export default function IpoCalendar() {
     return () => clearTimeout(t)
   }, [searchText])
 
-  const effectiveStatus = section !== 'all' ? section : status
+  const effectiveStatus = section || status
   const query = useIpoEvents({
     q: debouncedQ || undefined,
     country: country || undefined,
@@ -56,7 +50,7 @@ export default function IpoCalendar() {
   const asOfStr = query.data?.asOf ? new Date(query.data.asOf * 1000).toLocaleString() : undefined
 
   const resetAll = () => {
-    setSection('all')
+    setSection('')
     setSearchText('')
     setDebouncedQ('')
     setCountry('')
@@ -75,15 +69,12 @@ export default function IpoCalendar() {
       <Card className="p-3 space-y-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex flex-wrap gap-1.5" role="group" aria-label="IPO sections">
-            {([
-              ['all', 'IPO Calendar & Discovery'],
-              ['Upcoming', 'Upcoming IPOs'],
-              ['Recently Listed', 'Recently Listed'],
-            ] as const).map(([id, label]) => (
+            {IPO_SECTIONS.map(([id, label]) => (
               <button
-                key={id}
+                key={id || 'all'}
                 type="button"
-                onClick={() => { setSection(id); setPage(1) }}
+                aria-pressed={section === id}
+                onClick={() => { setSection(id); setStatus(''); setPage(1) }}
                 className={cn(
                   'rounded border px-2.5 py-1 text-xs transition-colors',
                   section === id ? 'border-accent bg-accent text-on-accent font-medium' : 'border-line bg-bg-2 text-fg-2 hover:border-cyan hover:text-cyan',
@@ -126,7 +117,7 @@ export default function IpoCalendar() {
             {(query.data?.exchanges ?? []).map((ex) => <option key={ex} value={ex}>{ex}</option>)}
           </select>
 
-          <select value={status} onChange={(e) => { setStatus(e.target.value); setSection('all'); setPage(1) }} className={selectCls} aria-label="Status filter">
+          <select value={status} onChange={(e) => { setStatus(e.target.value); setSection(''); setPage(1) }} className={selectCls} aria-label="Status filter">
             <option value="">All Statuses</option>
             {(query.data?.statuses ?? []).map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
@@ -148,7 +139,7 @@ export default function IpoCalendar() {
           right={
             <div className="flex items-center gap-2">
               {asOfStr && <span className="hidden text-[11px] text-muted sm:inline">Updated {asOfStr}</span>}
-              <DataBadge kind={query.data?.dataKind ?? 'delayed'} source={query.data?.source ?? 'Finnhub / FMP'} asOf={asOfStr} />
+              <DataBadge kind={query.data?.dataKind ?? 'delayed'} source={query.data?.source ?? 'IPOs.markets / Xflot'} asOf={asOfStr} />
             </div>
           }
         />
@@ -165,8 +156,8 @@ export default function IpoCalendar() {
         ) : !query.data?.providerConfigured ? (
           <EmptyState
             icon={<Calendar size={24} />}
-            title="No IPO calendar provider configured"
-            hint="Set FINNHUB_API_KEY or FMP_API_KEY in trader_solution_be/.env to stream live IPO filings and pricing data."
+            title="IPO data is unavailable"
+            hint="No IPO provider is enabled or reachable and nothing has been stored yet. Check Provider Status or the EVENTS_*_ENABLED settings."
           />
         ) : items.length === 0 ? (
           <EmptyState
@@ -182,18 +173,21 @@ export default function IpoCalendar() {
                   <th className="px-3 py-1.5 text-left">Company</th>
                   <th className="px-3 py-1.5 text-left">Symbol</th>
                   <th className="px-3 py-1.5 text-left">Exchange</th>
-                  <th className="px-3 py-1.5 text-left">Country</th>
-                  <th className="px-3 py-1.5 text-left">Expected Date</th>
-                  <th className="px-3 py-1.5 text-right">Price Range</th>
-                  <th className="px-3 py-1.5 text-right">Final Price</th>
-                  <th className="px-3 py-1.5 text-right">Deal Size</th>
+                  <th className="px-3 py-1.5 text-left">Opens</th>
+                  <th className="px-3 py-1.5 text-left">Closes</th>
+                  <th className="px-3 py-1.5 text-left">Listing</th>
+                  <th className="px-3 py-1.5 text-right">Price band</th>
+                  <th className="px-3 py-1.5 text-right">Issue size</th>
+                  <th className="px-3 py-1.5 text-right">Lot</th>
+                  <th className="px-3 py-1.5 text-right">Subscribed</th>
+                  <th className="px-3 py-1.5 text-right">GMP (unofficial)</th>
                   <th className="px-3 py-1.5 text-left">Status</th>
                   <th className="px-3 py-1.5 text-right">Links</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map((ipo: IpoEventItem, idx) => (
-                  <tr key={`${ipo.companyName}-${ipo.expectedDate ?? idx}`} className="border-b border-line/50 transition-colors hover:bg-cyan/5">
+                  <tr key={`${ipo.companyName}-${ipo.expectedDate ?? idx}-${ipo.source}`} className="border-b border-line/50 transition-colors hover:bg-cyan/5">
                     <td className="px-3 py-1.5 whitespace-nowrap">
                       {ipo.symbol ? (
                         <Link to={`/quote/${encodeURIComponent(ipo.symbol)}`} className="font-medium text-fg hover:text-cyan">{ipo.companyName}</Link>
@@ -208,14 +202,31 @@ export default function IpoCalendar() {
                         <span className="text-muted">—</span>
                       )}
                     </td>
-                    <td className="px-3 py-1.5 whitespace-nowrap text-muted">{ipo.exchange ?? '—'}</td>
-                    <td className="px-3 py-1.5 whitespace-nowrap text-muted">{ipo.country ?? '—'}</td>
-                    <td className="num px-3 py-1.5 whitespace-nowrap text-fg-2">{ipo.expectedDate ?? '—'}</td>
-                    <td className="num px-3 py-1.5 text-right text-muted">{ipo.priceRange ?? '—'}</td>
-                    <td className="num px-3 py-1.5 text-right font-semibold">{ipo.finalPrice != null ? fmtPrice(ipo.finalPrice, 2) : '—'}</td>
-                    <td className="num px-3 py-1.5 text-right">{ipo.dealSize != null ? fmtCompact(ipo.dealSize) : '—'}</td>
+                    <td className="px-3 py-1.5 whitespace-nowrap text-muted">
+                      {ipo.exchange ?? '—'}
+                      {ipo.board && <span className="ml-1 text-[10px] uppercase">{ipo.board}</span>}
+                    </td>
+                    <td className="num px-3 py-1.5 whitespace-nowrap text-fg-2">{fmtDate(ipo.openDate)}</td>
+                    <td className="num px-3 py-1.5 whitespace-nowrap text-fg-2">{fmtDate(ipo.closeDate)}</td>
+                    <td className="num px-3 py-1.5 whitespace-nowrap text-fg-2">{fmtDate(ipo.listingDate)}</td>
+                    <td className="num px-3 py-1.5 text-right whitespace-nowrap text-muted">{ipo.priceRange ?? '—'}</td>
+                    <td className="num px-3 py-1.5 text-right whitespace-nowrap">{fmtInrCr(ipo.issueSizeCr)}</td>
+                    <td className="num px-3 py-1.5 text-right">{ipo.lotSize != null ? fmtNum(ipo.lotSize, 0) : '—'}</td>
+                    <td className="num px-3 py-1.5 text-right">{fmtSubscription(ipo.subscriptionX)}</td>
+                    <td className="num px-3 py-1.5 text-right whitespace-nowrap" title="Grey-market premium: unofficial, unverified, not published by any exchange">
+                      {ipo.gmp != null ? (
+                        <>
+                          ₹{fmtNum(ipo.gmp, 0)}
+                          {ipo.gmpPct != null && <span className="ml-1 text-[10px] text-muted">({fmtNum(ipo.gmpPct, 1)}%)</span>}
+                          <Badge tone="warn" className="ml-1">Unofficial</Badge>
+                          {ipo.gmpDisputed && <Badge tone="down" className="ml-1">Disputed</Badge>}
+                        </>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
                     <td className="px-3 py-1.5 whitespace-nowrap">
-                      {ipo.status ? <Badge tone={statusTone(ipo.status)}>{ipo.status}</Badge> : <span className="text-muted">—</span>}
+                      {ipo.status ? <Badge tone={ipoStatusTone(ipo.status)}>{ipo.status}</Badge> : <span className="text-muted">—</span>}
                     </td>
                     <td className="px-3 py-1.5 text-right whitespace-nowrap">
                       {ipo.symbol ? (
@@ -241,6 +252,7 @@ export default function IpoCalendar() {
           </div>
         )}
 
+        <DataFreshness data={query.data} category="ipo" note="GMP (grey-market premium) is unofficial and unverified. It is not published by any exchange or regulator and is not investment advice." />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 text-xs text-muted">
           <span>Showing {total === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total}</span>
           <div className="flex items-center gap-2">

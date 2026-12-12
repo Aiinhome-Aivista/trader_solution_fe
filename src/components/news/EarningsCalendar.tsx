@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Calendar, CandlestickChart, ChevronLeft, ChevronRight, FileSpreadsheet, RefreshCw, RotateCcw, Search, Star } from 'lucide-react'
+import DataFreshness from './DataFreshness'
 import { Badge, Button, Card, CardHeader, DataBadge, EmptyState, Input, Skeleton } from '@/components/ui/primitives'
 import { useEarningsEvents, type EarningsEventItem } from '@/lib/events'
 import { changeColor, cn, fmtCompact, fmtPct, fmtPrice } from '@/lib/utils'
@@ -248,7 +249,7 @@ export default function EarningsCalendar() {
           <EmptyState
             icon={<Calendar size={24} />}
             title="No earnings calendar provider configured"
-            hint="Set FINNHUB_API_KEY or FMP_API_KEY in trader_solution_be/.env to stream live earnings announcements and estimates."
+            hint="No keyless earnings provider has passed verification (EarningsNxt is not accessible). Set FINNHUB_API_KEY or FMP_API_KEY in trader_solution_be/.env, or wait for stored data."
           />
         ) : items.length === 0 ? (
           <EmptyState
@@ -343,6 +344,7 @@ export default function EarningsCalendar() {
           </div>
         )}
 
+        <DataFreshness data={query.data} category="earnings" />
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 text-xs text-muted">
           <span>Showing {total === 0 ? 0 : (page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} of {total}</span>
           <div className="flex items-center gap-2">

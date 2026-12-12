@@ -18,6 +18,15 @@ export const ECONOMIC_CATEGORIES = [
   'Housing Data',
 ] as const
 
+/** Data-transparency block returned by every calendar endpoint. */
+export interface Freshness {
+  stale: boolean
+  warning: string | null
+  attributions: { provider: string; text: string; url: string }[]
+  coverage: string | null
+  lastSuccessfulSync: number | null
+}
+
 export interface EconomicEventItem {
   providerEventId: string
   eventName: string
@@ -40,13 +49,14 @@ export interface EconomicEventItem {
   fetchedAt: number
 }
 
-export interface PaginatedEconomicEventsResponse {
+export interface PaginatedEconomicEventsResponse extends Freshness {
   items: EconomicEventItem[]
   total: number
   page: number
   pageSize: number
   countries: string[]
   regions: string[]
+  currencies: string[]
   categories: string[]
   impacts: string[]
   providerConfigured: boolean
@@ -67,6 +77,7 @@ function buildQuery(params: Record<string, string | number | boolean | undefined
 export const useEconomicEvents = (params: {
   q?: string
   country?: string
+  currency?: string
   region?: string
   category?: string
   impact?: string
@@ -106,7 +117,7 @@ export interface EarningsEventItem {
   fetchedAt: number
 }
 
-export interface PaginatedEarningsResponse {
+export interface PaginatedEarningsResponse extends Freshness {
   items: EarningsEventItem[]
   total: number
   page: number
@@ -210,11 +221,27 @@ export interface IpoEventItem {
   sharesOffered: number | null
   dealSize: number | null
   status: string | null
+  openDate: string | null
+  closeDate: string | null
+  listingDate: string | null
+  priceBandLow: number | null
+  priceBandHigh: number | null
+  issueSizeCr: number | null
+  lotSize: number | null
+  subscriptionX: number | null
+  listingGainPct: number | null
+  /** UNOFFICIAL grey-market premium (INR). Never an exchange value. */
+  gmp: number | null
+  gmpPct: number | null
+  gmpDisputed: boolean | null
+  gmpClassification: 'unofficial' | null
+  board: string | null
+  sources: string[]
   source: string
   fetchedAt: number
 }
 
-export interface PaginatedIposResponse {
+export interface PaginatedIposResponse extends Freshness {
   items: IpoEventItem[]
   total: number
   page: number
@@ -231,6 +258,9 @@ export interface PaginatedIposResponse {
 
 export const useIpoEvents = (params: {
   q?: string
+  symbol?: string
+  sort_by?: 'expectedDate' | 'companyName' | 'status'
+  sort_order?: 'asc' | 'desc'
   country?: string
   exchange?: string
   status?: string
@@ -293,5 +323,29 @@ export const useCorporateActions = (params: {
     queryKey: ['corporate-actions', params],
     queryFn: () => api.request<PaginatedCorporateActionsResponse>(`/events/corporate-actions${buildQuery(params)}`),
     staleTime: 180_000,
+    refetchInterval: 300_000,
+  })
+
+export interface ProviderStatusItem {
+  provider: string
+  category: 'economic' | 'earnings' | 'ipo'
+  classification: string
+  enabled: boolean
+  availability: 'available' | 'degraded' | 'unavailable' | 'disabled' | 'unknown'
+  lastSuccessfulSync: number | null
+  lastFailedSync: number | null
+  latestError: string | null
+  latestDataTimestamp: number | null
+  coverage: string
+  note: string
+  refreshMinutes: number
+}
+
+export const useProviderStatus = (enabled = true) =>
+  useQuery({
+    enabled,
+    queryKey: ['event-provider-status'],
+    queryFn: () => api.request<{ providers: ProviderStatusItem[]; generatedAt: number }>('/events/providers/status'),
+    staleTime: 60_000,
     refetchInterval: 300_000,
   })
