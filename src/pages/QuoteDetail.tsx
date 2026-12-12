@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
-import { ArrowLeft, ExternalLink, Maximize2, Search } from 'lucide-react'
+import { ArrowLeft, ExternalLink, FileText, Maximize2, Search } from 'lucide-react'
 import PriceChart, { type ChartType } from '@/components/charts/PriceChart'
+import FinancialOverview from '@/components/financials/FinancialOverview'
 import { QueryState } from '@/components/ui/QueryState'
 import { Badge, Card, CardHeader, DataBadge } from '@/components/ui/primitives'
 import { timeAgo, useCandles, useInstrumentDetail, useNews } from '@/lib/market'
@@ -97,6 +98,16 @@ export default function QuoteDetail() {
               <Search size={13} />
               <span>Company Insights</span>
             </Link>
+            {q.assetClass === 'stocks' && (
+              <Link
+                to={`/financials/${encodeURIComponent(q.symbol)}`}
+                title="Open full financial statements"
+                className="inline-flex items-center gap-1.5 rounded border border-line bg-bg-2 px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-cyan hover:text-cyan"
+              >
+                <FileText size={13} />
+                <span>Financials</span>
+              </Link>
+            )}
             <Link
               to={`/charts?symbol=${encodeURIComponent(q.symbol)}`}
               state={{ from }}
@@ -136,6 +147,18 @@ export default function QuoteDetail() {
           <QueryState loading={isLoading} error={error ?? (candles ? new Error('No historical chart data available') : null)} />
         )}
       </Card>
+
+      {q?.assetClass === 'stocks' && (
+        <section className="space-y-2" aria-label="Financials">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[11px] font-semibold uppercase tracking-widest text-fg-2">Financials · annual</h2>
+            <Link to={`/financials/${encodeURIComponent(q.symbol)}`} className="text-xs text-accent hover:underline">
+              Income statement, balance sheet, cash flow &amp; ratios →
+            </Link>
+          </div>
+          <FinancialOverview symbol={q.symbol} period="annual" compact />
+        </section>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {stats.length > 0 && (

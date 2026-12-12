@@ -14,6 +14,7 @@ const Charts = lazy(() => import('@/pages/Charts'))
 const Research = lazy(() => import('@/pages/Research'))
 const StrategyLab = lazy(() => import('@/pages/StrategyLab'))
 const AiResearch = lazy(() => import('@/pages/AiResearch'))
+const Financials = lazy(() => import('@/pages/Financials'))
 const QuoteDetail = lazy(() => import('@/pages/QuoteDetail'))
 const Dashboard = lazy(() => import('@/pages/Dashboard'))
 const AssetMarket = lazy(() => import('@/pages/AssetMarket'))
@@ -32,6 +33,7 @@ const BUILT = new Set([
   '/screener',
   '/charts',
   '/research',
+  '/financials',
   '/strategy-lab',
   '/ai',
 ])
@@ -63,6 +65,8 @@ export default function App() {
               <Route path="charts" element={<Charts />} />
               <Route path="research" element={<Research />} />
               <Route path="research/:symbol" element={<Research />} />
+              <Route path="financials" element={<Financials />} />
+              <Route path="financials/:symbol" element={<Financials />} />
               <Route path="strategy-lab" element={<StrategyLab />} />
               <Route path="ai" element={<AiResearch />} />
               <Route path="quote/:symbol" element={<QuoteDetail />} />

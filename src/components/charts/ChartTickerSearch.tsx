@@ -118,7 +118,8 @@ export default function ChartTickerSearch({
           setText(symbol)
           setOpen(true)
           setActive(0)
-          requestAnimationFrame(() => e.currentTarget.select())
+          const input = e.currentTarget // React clears currentTarget after the handler returns
+          requestAnimationFrame(() => input.select())
         }}
         onChange={(e) => {
           setText(e.target.value)
